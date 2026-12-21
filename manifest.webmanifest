@@ -1,14 +1,14 @@
 {
-  "name": "我的探索",
-  "short_name": "我的探索",
-  "description": "简洁的移动端 PWA 演示页面，支持添加到手机桌面并离线使用。",
+  "name": "付款账单管理",
+  "short_name": "付款账单",
+  "description": "仿淘宝风格的移动端付款账单管理与详情查看工具，支持本地记账、筛选统计与备份导出。",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "background_color": "#f5f5f5",
+  "theme_color": "#ffffff",
   "icons": [
     {
       "src": "./icons/icon-192.png",

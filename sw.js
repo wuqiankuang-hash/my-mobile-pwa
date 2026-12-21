@@ -1,4 +1,4 @@
-const CACHE_NAME = "my-explore-pwa-v1";
+const CACHE_NAME = "payment-bills-pwa-v3";
 const PRECACHE_URLS = [
   "./",
   "./index.html",

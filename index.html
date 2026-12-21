@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#0f172a" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta
       name="apple-mobile-web-app-status-bar-style"
-      content="black-translucent"
+      content="default"
     />
-    <meta name="apple-mobile-web-app-title" content="我的探索" />
-    <title>我的探索</title>
+    <meta name="apple-mobile-web-app-title" content="付款账单" />
+    <title>付款账单</title>
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
@@ -22,12 +22,15 @@
   </head>
   <body>
     <main class="app-shell">
-      <header class="hero-card">
-        <div class="hero-top">
-          <div>
-            <p class="eyebrow">MOBILE PWA DEMO</p>
-            <h1>我的探索</h1>
+      <header class="nav-header">
+        <div class="nav-title-wrap">
+          <h1>付款账单</h1>
+          <div class="nav-badges">
+            <span id="mode-badge" class="mini-badge">浏览器</span>
+            <span id="network-badge" class="mini-badge">在线</span>
           </div>
+        </div>
+        <div class="nav-actions">
           <button
             id="theme-toggle"
             class="icon-btn"
@@ -37,70 +40,148 @@
           >
             🌙
           </button>
-        </div>
-
-        <p id="live-datetime" class="datetime-text" aria-live="polite">
-          正在加载时间...
-        </p>
-
-        <div class="status-row">
-          <span id="mode-badge" class="badge badge-browser">浏览器访问</span>
-          <span id="network-badge" class="badge badge-online">在线</span>
+          <button id="open-add-btn" class="orange-btn" type="button">
+            + 记一笔
+          </button>
         </div>
       </header>
 
-      <section class="card" aria-labelledby="notes-heading">
-        <div class="card-header">
-          <div>
-            <h2 id="notes-heading">随手记</h2>
-            <p class="muted">数据保存在本地浏览器，离线也可用</p>
-          </div>
-          <span id="notes-count" class="count-pill">0 条</span>
+      <section class="summary-banner card" aria-label="月度账单汇总">
+        <div class="summary-top">
+          <select id="month-filter" class="month-select" aria-label="选择月份">
+            <option value="all">全部月份</option>
+          </select>
+          <span id="summary-total-count" class="summary-count">共 0 笔账单</span>
         </div>
 
-        <form id="note-form" class="note-form">
-          <input
-            id="note-input"
-            type="text"
-            maxlength="120"
-            placeholder="写一条想法、待办或备忘..."
-            autocomplete="off"
-          />
-          <button type="submit" class="primary-btn">添加</button>
-        </form>
+        <div class="summary-main-metric">
+          <span class="metric-label">实付总支出</span>
+          <strong id="summary-spend-amount" class="metric-amount">-¥0.00</strong>
+        </div>
 
-        <ul id="notes-list" class="notes-list"></ul>
-        <p id="notes-empty" class="empty-state">
-          还没有记录，试着在上面添加一条吧。
-        </p>
+        <div class="summary-sub-grid">
+          <div class="sub-metric">
+            <span class="sub-label">待付款</span>
+            <strong id="summary-pending-info" class="sub-value pending-color">
+              ¥0.00 · 0 笔
+            </strong>
+          </div>
+          <div class="sub-metric">
+            <span class="sub-label">已退款</span>
+            <strong id="summary-refund-info" class="sub-value refund-color">
+              +¥0.00 · 0 笔
+            </strong>
+          </div>
+        </div>
       </section>
 
-      <section class="card install-card" aria-labelledby="install-heading">
-        <details open>
-          <summary id="install-heading" class="install-summary">
+      <section class="controls-card card" aria-label="账单筛选与搜索">
+        <div id="status-tabs" class="filter-tabs" role="tablist" aria-label="交易状态筛选">
+          <button type="button" class="filter-tab active" data-status="all">
+            全部 <span class="tab-count" data-count-for="all">0</span>
+          </button>
+          <button type="button" class="filter-tab" data-status="success">
+            交易成功 <span class="tab-count" data-count-for="success">0</span>
+          </button>
+          <button type="button" class="filter-tab" data-status="pending">
+            待付款 <span class="tab-count" data-count-for="pending">0</span>
+          </button>
+          <button type="button" class="filter-tab" data-status="refunded">
+            已退款 <span class="tab-count" data-count-for="refunded">0</span>
+          </button>
+        </div>
+
+        <div class="search-wrap">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input
+            id="search-input"
+            class="search-input"
+            type="search"
+            placeholder="搜索店铺/商户、商品说明、订单号、付款方式..."
+            autocomplete="off"
+          />
+        </div>
+      </section>
+
+      <section class="bills-section" aria-labelledby="bills-heading">
+        <div class="section-header">
+          <h2 id="bills-heading">账单记录</h2>
+          <span id="filtered-count" class="section-hint">点击任意账单查看详情</span>
+        </div>
+
+        <ul id="bills-list" class="bills-list"></ul>
+
+        <div id="empty-state" class="card empty-card hidden">
+          <p id="empty-title" class="empty-title">暂无付款账单</p>
+          <p id="empty-desc" class="empty-desc">
+            点击右上角“+ 记一笔”添加付款账单，或恢复示例账单体验详情页。
+          </p>
+          <div class="empty-actions">
+            <button id="empty-add-btn" class="orange-btn" type="button">
+              + 新增一笔账单
+            </button>
+            <button id="load-sample-btn" class="ghost-btn" type="button">
+              恢复示例账单
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card tools-card" aria-label="备份与桌面安装">
+        <details>
+          <summary class="collapse-summary">
+            <span>数据备份与示例管理</span>
+            <span class="summary-hint">JSON / CSV</span>
+          </summary>
+          <div class="collapse-body">
+            <p class="muted">
+              账单保存在当前设备本地浏览器。可导出备份文件，或一键恢复淘宝示例账单。
+            </p>
+            <div class="tools-grid">
+              <button id="export-json-btn" class="ghost-btn" type="button">
+                导出 JSON
+              </button>
+              <button id="import-json-btn" class="ghost-btn" type="button">
+                导入 JSON
+              </button>
+              <button id="export-csv-btn" class="ghost-btn" type="button">
+                导出 CSV
+              </button>
+              <button id="reset-sample-btn" class="ghost-btn" type="button">
+                载入示例
+              </button>
+            </div>
+            <input
+              id="import-file-input"
+              type="file"
+              accept="application/json,.json"
+              class="hidden"
+            />
+          </div>
+        </details>
+
+        <hr class="divider" />
+
+        <details>
+          <summary class="collapse-summary">
             <span>添加到手机桌面</span>
             <span class="summary-hint">iOS / Android</span>
           </summary>
-
-          <div class="install-body">
-            <button id="install-btn" class="install-btn hidden" type="button">
+          <div class="collapse-body">
+            <button id="install-btn" class="orange-btn full-width hidden" type="button">
               一键安装到手机桌面
             </button>
-
             <div class="guide-block">
               <h3>iPhone / iPad（Safari）</h3>
               <ol>
-                <li>用 Safari 打开当前页面链接。</li>
-                <li>点击底部栏的 <strong>分享</strong> 按钮（方框带向上箭头）。</li>
-                <li>向下滑动选择 <strong>添加到主屏幕</strong>，点击右上角 <strong>添加</strong>。</li>
+                <li>在 Safari 打开本页面，点击底部 <strong>分享</strong> 按钮。</li>
+                <li>选择 <strong>添加到主屏幕</strong>，点击右上角 <strong>添加</strong>。</li>
               </ol>
             </div>
-
             <div class="guide-block">
               <h3>Android（Chrome / Edge）</h3>
               <ol>
-                <li>用 Chrome 或 Edge 打开当前页面链接。</li>
-                <li>若上方出现安装按钮可直接点击；或点击右上角 <strong>⋮ 菜单</strong>。</li>
+                <li>点击上方安装按钮，或点右上角 <strong>⋮ 菜单</strong>。</li>
                 <li>选择 <strong>添加到主屏幕</strong> / <strong>安装应用</strong>。</li>
               </ol>
             </div>
@@ -108,6 +189,321 @@
         </details>
       </section>
     </main>
+
+    <!-- 仿淘宝付款账单详情视图 -->
+    <dialog id="detail-dialog" class="detail-dialog" aria-labelledby="detail-page-title">
+      <div class="detail-shell">
+        <header class="detail-topbar">
+          <button id="detail-back-btn" class="topbar-link" type="button">
+            ‹ 返回
+          </button>
+          <h2 id="detail-page-title">账单详情</h2>
+          <button id="detail-edit-btn" class="topbar-link topbar-orange" type="button">
+            编辑
+          </button>
+        </header>
+
+        <div class="detail-scroll">
+          <section class="detail-hero card">
+            <div id="detail-avatar" class="shop-avatar shop-avatar-lg">淘</div>
+            <p id="detail-merchant" class="detail-merchant">商户名称</p>
+            <p id="detail-amount" class="detail-amount">-0.00</p>
+            <p id="detail-status-sub" class="detail-status-sub">交易成功</p>
+          </section>
+
+          <section id="detail-price-card" class="detail-card card">
+            <div class="detail-card-title">费用明细</div>
+            <div class="detail-rows">
+              <div class="detail-row">
+                <span class="row-label">商品总价</span>
+                <span id="detail-original-price" class="row-value">¥0.00</span>
+              </div>
+              <div class="detail-row">
+                <span class="row-label">优惠抵扣</span>
+                <span id="detail-discount" class="row-value discount-value">-¥0.00</span>
+              </div>
+              <div class="detail-row">
+                <span class="row-label">运费</span>
+                <span id="detail-shipping" class="row-value">免运费</span>
+              </div>
+              <div class="detail-row detail-row-total">
+                <span class="row-label">实付款</span>
+                <span id="detail-actual-pay" class="row-value total-value">¥0.00</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="detail-card card">
+            <div class="detail-rows">
+              <div class="detail-row">
+                <span class="row-label">当前状态</span>
+                <span id="detail-status-text" class="row-value">交易成功</span>
+              </div>
+              <div class="detail-row">
+                <span class="row-label">付款方式</span>
+                <span id="detail-payment-method" class="row-value">花呗</span>
+              </div>
+              <div class="detail-row">
+                <span class="row-label">商品说明</span>
+                <span id="detail-item-title" class="row-value">-</span>
+              </div>
+              <div class="detail-row">
+                <span class="row-label">收款方全称</span>
+                <span id="detail-payee-full" class="row-value">-</span>
+              </div>
+              <div class="detail-row">
+                <span class="row-label">账单分类</span>
+                <span id="detail-category" class="row-value">淘宝购物</span>
+              </div>
+              <div class="detail-row">
+                <span class="row-label">交易时间</span>
+                <span id="detail-time" class="row-value">-</span>
+              </div>
+              <div class="detail-row">
+                <span class="row-label">订单号</span>
+                <span class="row-value copy-value-wrap">
+                  <span id="detail-order-no" class="mono-text">-</span>
+                  <button
+                    id="copy-order-btn"
+                    class="copy-chip"
+                    type="button"
+                  >
+                    复制
+                  </button>
+                </span>
+              </div>
+              <div class="detail-row">
+                <span class="row-label">商户订单号</span>
+                <span class="row-value copy-value-wrap">
+                  <span id="detail-merchant-no" class="mono-text">-</span>
+                  <button
+                    id="copy-merchant-no-btn"
+                    class="copy-chip"
+                    type="button"
+                  >
+                    复制
+                  </button>
+                </span>
+              </div>
+              <div class="detail-row">
+                <span class="row-label">账单备注</span>
+                <span id="detail-note" class="row-value">-</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <footer class="detail-footer">
+          <button id="detail-status-action-btn" class="orange-btn" type="button">
+            确认付款
+          </button>
+          <button id="detail-copy-summary-btn" class="ghost-btn" type="button">
+            复制账单
+          </button>
+          <button id="detail-delete-btn" class="ghost-btn danger-text" type="button">
+            删除
+          </button>
+        </footer>
+      </div>
+    </dialog>
+
+    <!-- 新增 / 编辑账单弹窗 -->
+    <dialog id="bill-dialog" class="bill-dialog" aria-labelledby="dialog-title">
+      <form id="bill-form" class="dialog-form" method="dialog">
+        <div class="dialog-header">
+          <h2 id="dialog-title">记一笔付款</h2>
+          <button
+            id="close-dialog-btn"
+            class="icon-btn small-icon-btn"
+            type="button"
+            aria-label="关闭弹窗"
+          >
+            ✕
+          </button>
+        </div>
+
+        <input type="hidden" id="bill-id-input" />
+
+        <div class="form-grid">
+          <label class="field">
+            <span>商户 / 店铺名称 *</span>
+            <input
+              id="bill-merchant-input"
+              type="text"
+              required
+              maxlength="40"
+              placeholder="例如：天猫超市、Apple Store 官方旗舰店"
+            />
+          </label>
+
+          <label class="field">
+            <span>商品说明 *</span>
+            <input
+              id="bill-title-input"
+              type="text"
+              required
+              maxlength="80"
+              placeholder="例如：维达抽纸整箱装、AirPods Pro"
+            />
+          </label>
+
+          <div class="field-row">
+            <label class="field">
+              <span>实付金额 (¥) *</span>
+              <input
+                id="bill-amount-input"
+                type="number"
+                inputmode="decimal"
+                step="0.01"
+                min="0"
+                required
+                placeholder="0.00"
+              />
+            </label>
+
+            <label class="field">
+              <span>交易状态</span>
+              <select id="bill-status-input">
+                <option value="success">交易成功</option>
+                <option value="pending">待付款</option>
+                <option value="refunded">已退款</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="field-row-3">
+            <label class="field">
+              <span>商品原价 (选填)</span>
+              <input
+                id="bill-original-input"
+                type="number"
+                inputmode="decimal"
+                step="0.01"
+                min="0"
+                placeholder="自动=实付"
+              />
+            </label>
+
+            <label class="field">
+              <span>优惠抵扣 (选填)</span>
+              <input
+                id="bill-discount-input"
+                type="number"
+                inputmode="decimal"
+                step="0.01"
+                min="0"
+                placeholder="0.00"
+              />
+            </label>
+
+            <label class="field">
+              <span>运费 (选填)</span>
+              <input
+                id="bill-shipping-input"
+                type="number"
+                inputmode="decimal"
+                step="0.01"
+                min="0"
+                placeholder="0.00"
+              />
+            </label>
+          </div>
+
+          <div class="field-row">
+            <label class="field">
+              <span>付款方式</span>
+              <input
+                id="bill-method-input"
+                list="payment-method-options"
+                type="text"
+                maxlength="40"
+                placeholder="如：花呗 / 余额宝"
+              />
+              <datalist id="payment-method-options">
+                <option value="花呗"></option>
+                <option value="余额宝"></option>
+                <option value="支付宝余额"></option>
+                <option value="招商银行储蓄卡(8848)"></option>
+                <option value="微信支付"></option>
+              </datalist>
+            </label>
+
+            <label class="field">
+              <span>账单分类</span>
+              <select id="bill-category-input">
+                <option value="淘宝购物">淘宝购物</option>
+                <option value="日用百货">日用百货</option>
+                <option value="餐饮美食">餐饮美食</option>
+                <option value="服饰数码">服饰数码</option>
+                <option value="水电房租">水电房租</option>
+                <option value="订阅会员">订阅会员</option>
+                <option value="其他">其他</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="field-row">
+            <label class="field">
+              <span>交易时间 *</span>
+              <input id="bill-time-input" type="datetime-local" required />
+            </label>
+
+            <label class="field">
+              <span>收款方全称 (选填)</span>
+              <input
+                id="bill-payee-full-input"
+                type="text"
+                maxlength="60"
+                placeholder="默认同商户名称"
+              />
+            </label>
+          </div>
+
+          <div class="field-row">
+            <label class="field">
+              <span>订单号 (留空自动生成)</span>
+              <input
+                id="bill-order-no-input"
+                type="text"
+                maxlength="40"
+                placeholder="22位淘宝/支付单号"
+              />
+            </label>
+
+            <label class="field">
+              <span>商户订单号 (留空自动生成)</span>
+              <input
+                id="bill-merchant-no-input"
+                type="text"
+                maxlength="40"
+                placeholder="TB..."
+              />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>账单备注</span>
+            <textarea
+              id="bill-note-input"
+              rows="2"
+              maxlength="200"
+              placeholder="可填写尺码规格、售后记录、发票信息..."
+            ></textarea>
+          </label>
+        </div>
+
+        <div class="dialog-actions">
+          <button id="cancel-dialog-btn" class="ghost-btn" type="button">
+            取消
+          </button>
+          <button id="save-bill-btn" class="orange-btn" type="submit">
+            保存账单
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <script src="./app.js" defer></script>
   </body>

@@ -1,157 +1,926 @@
-const STORAGE_NOTES_KEY = "my_explore_pwa_notes_v1";
-const STORAGE_THEME_KEY = "my_explore_pwa_theme_v1";
+const STORAGE_BILLS_KEY = "taobao_payment_bills_v1";
+const STORAGE_SEEDED_KEY = "taobao_payment_bills_seeded_v1";
+const STORAGE_THEME_KEY = "taobao_payment_theme_v1";
+
+const STATUS_META = {
+  success: { label: "交易成功", pillClass: "status-success" },
+  pending: { label: "待付款", pillClass: "status-pending" },
+  refunded: { label: "已退款", pillClass: "status-refunded" },
+};
+
+const AVATAR_COLORS = [
+  "#ff5000",
+  "#1677ff",
+  "#00b578",
+  "#722ed1",
+  "#eb2f96",
+  "#fa8c16",
+];
 
 const rootEl = document.documentElement;
 const themeToggleBtn = document.getElementById("theme-toggle");
 const themeMetaEl = document.querySelector('meta[name="theme-color"]');
-const datetimeEl = document.getElementById("live-datetime");
 const modeBadgeEl = document.getElementById("mode-badge");
 const networkBadgeEl = document.getElementById("network-badge");
-const noteFormEl = document.getElementById("note-form");
-const noteInputEl = document.getElementById("note-input");
-const notesListEl = document.getElementById("notes-list");
-const notesEmptyEl = document.getElementById("notes-empty");
-const notesCountEl = document.getElementById("notes-count");
-const installBtnEl = document.getElementById("install-btn");
 
+const monthFilterEl = document.getElementById("month-filter");
+const summaryTotalCountEl = document.getElementById("summary-total-count");
+const summarySpendAmountEl = document.getElementById("summary-spend-amount");
+const summaryPendingInfoEl = document.getElementById("summary-pending-info");
+const summaryRefundInfoEl = document.getElementById("summary-refund-info");
+
+const statusTabsEl = document.getElementById("status-tabs");
+const searchInputEl = document.getElementById("search-input");
+const filteredCountEl = document.getElementById("filtered-count");
+const billsListEl = document.getElementById("bills-list");
+
+const emptyStateEl = document.getElementById("empty-state");
+const emptyTitleEl = document.getElementById("empty-title");
+const emptyDescEl = document.getElementById("empty-desc");
+const emptyAddBtn = document.getElementById("empty-add-btn");
+const loadSampleBtn = document.getElementById("load-sample-btn");
+
+const openAddBtn = document.getElementById("open-add-btn");
+const exportJsonBtn = document.getElementById("export-json-btn");
+const importJsonBtn = document.getElementById("import-json-btn");
+const importFileInput = document.getElementById("import-file-input");
+const exportCsvBtn = document.getElementById("export-csv-btn");
+const resetSampleBtn = document.getElementById("reset-sample-btn");
+const installBtnEl = document.getElementById("install-btn");
+const toastEl = document.getElementById("toast");
+
+// 详情视图元素
+const detailDialogEl = document.getElementById("detail-dialog");
+const detailBackBtn = document.getElementById("detail-back-btn");
+const detailEditBtn = document.getElementById("detail-edit-btn");
+const detailAvatarEl = document.getElementById("detail-avatar");
+const detailMerchantEl = document.getElementById("detail-merchant");
+const detailAmountEl = document.getElementById("detail-amount");
+const detailStatusSubEl = document.getElementById("detail-status-sub");
+const detailOriginalPriceEl = document.getElementById("detail-original-price");
+const detailDiscountEl = document.getElementById("detail-discount");
+const detailShippingEl = document.getElementById("detail-shipping");
+const detailActualPayEl = document.getElementById("detail-actual-pay");
+const detailStatusTextEl = document.getElementById("detail-status-text");
+const detailPaymentMethodEl = document.getElementById("detail-payment-method");
+const detailItemTitleEl = document.getElementById("detail-item-title");
+const detailPayeeFullEl = document.getElementById("detail-payee-full");
+const detailCategoryEl = document.getElementById("detail-category");
+const detailTimeEl = document.getElementById("detail-time");
+const detailOrderNoEl = document.getElementById("detail-order-no");
+const detailMerchantNoEl = document.getElementById("detail-merchant-no");
+const detailNoteEl = document.getElementById("detail-note");
+const copyOrderBtn = document.getElementById("copy-order-btn");
+const copyMerchantNoBtn = document.getElementById("copy-merchant-no-btn");
+const detailStatusActionBtn = document.getElementById("detail-status-action-btn");
+const detailCopySummaryBtn = document.getElementById("detail-copy-summary-btn");
+const detailDeleteBtn = document.getElementById("detail-delete-btn");
+
+// 表单弹窗元素
+const billDialogEl = document.getElementById("bill-dialog");
+const dialogTitleEl = document.getElementById("dialog-title");
+const billFormEl = document.getElementById("bill-form");
+const closeDialogBtn = document.getElementById("close-dialog-btn");
+const cancelDialogBtn = document.getElementById("cancel-dialog-btn");
+const billIdInput = document.getElementById("bill-id-input");
+const billMerchantInput = document.getElementById("bill-merchant-input");
+const billTitleInput = document.getElementById("bill-title-input");
+const billAmountInput = document.getElementById("bill-amount-input");
+const billStatusInput = document.getElementById("bill-status-input");
+const billOriginalInput = document.getElementById("bill-original-input");
+const billDiscountInput = document.getElementById("bill-discount-input");
+const billShippingInput = document.getElementById("bill-shipping-input");
+const billMethodInput = document.getElementById("bill-method-input");
+const billCategoryInput = document.getElementById("bill-category-input");
+const billTimeInput = document.getElementById("bill-time-input");
+const billPayeeFullInput = document.getElementById("bill-payee-full-input");
+const billOrderNoInput = document.getElementById("bill-order-no-input");
+const billMerchantNoInput = document.getElementById("bill-merchant-no-input");
+const billNoteInput = document.getElementById("bill-note-input");
+
+let bills = [];
+let activeStatus = "all";
+let selectedMonth = "all";
+let searchQuery = "";
+let activeDetailId = null;
 let deferredPrompt = null;
+let toastTimer = null;
+
+function showToast(message) {
+  toastEl.textContent = message;
+  toastEl.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toastEl.classList.add("hidden");
+  }, 2200);
+}
+
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+
+function toDatetimeLocalValue(date = new Date()) {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(
+    date.getDate()
+  )}T${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+}
+
+function formatTradeTime(isoOrLocal) {
+  const normalized = String(isoOrLocal || "").replace(" ", "T");
+  const date = new Date(normalized);
+  if (Number.isNaN(date.getTime())) return String(isoOrLocal || "-");
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(
+    date.getDate()
+  )} ${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(
+    date.getSeconds()
+  )}`;
+}
+
+function formatShortTime(isoOrLocal) {
+  const normalized = String(isoOrLocal || "").replace(" ", "T");
+  const date = new Date(normalized);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${pad2(date.getMonth() + 1)}-${pad2(date.getDate())} ${pad2(
+    date.getHours()
+  )}:${pad2(date.getMinutes())}`;
+}
+
+function getMonthKey(isoOrLocal) {
+  const full = formatTradeTime(isoOrLocal);
+  return /^\d{4}-\d{2}/.test(full) ? full.slice(0, 7) : "";
+}
+
+function formatMoney(amount) {
+  const num = Number(amount) || 0;
+  return `¥${num.toLocaleString("zh-CN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+function formatPlainMoney(amount) {
+  return (Number(amount) || 0).toFixed(2);
+}
+
+function pickAvatarColor(name) {
+  const str = String(name || "淘");
+  let hash = 0;
+  for (let i = 0; i < str.length; i += 1) {
+    hash = (hash * 31 + str.charCodeAt(i)) % 997;
+  }
+  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+}
+
+function generateOrderNo() {
+  const now = new Date();
+  const prefix = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(
+    now.getDate()
+  )}${pad2(now.getHours())}${pad2(now.getMinutes())}`;
+  let tail = "";
+  for (let i = 0; i < 10; i += 1) {
+    tail += Math.floor(Math.random() * 10);
+  }
+  return `${prefix}${tail}`;
+}
+
+function generateMerchantOrderNo() {
+  const ts = Date.now().toString().slice(-8);
+  const rand = Math.floor(100000 + Math.random() * 900000);
+  return `TB${ts}${rand}`;
+}
 
 function applyTheme(theme) {
-  const isLight = theme === "light";
-  rootEl.setAttribute("data-theme", isLight ? "light" : "dark");
-  themeToggleBtn.textContent = isLight ? "☀️" : "🌙";
+  const isDark = theme === "dark";
+  rootEl.setAttribute("data-theme", isDark ? "dark" : "light");
+  themeToggleBtn.textContent = isDark ? "☀️" : "🌙";
   if (themeMetaEl) {
-    themeMetaEl.setAttribute("content", isLight ? "#f1f5f9" : "#0f172a");
+    themeMetaEl.setAttribute("content", isDark ? "#1b1d21" : "#ffffff");
   }
-  localStorage.setItem(STORAGE_THEME_KEY, isLight ? "light" : "dark");
+  localStorage.setItem(STORAGE_THEME_KEY, isDark ? "dark" : "light");
 }
 
 function initTheme() {
   const saved = localStorage.getItem(STORAGE_THEME_KEY);
-  applyTheme(saved === "light" ? "light" : "dark");
+  applyTheme(saved === "dark" ? "dark" : "light");
   themeToggleBtn.addEventListener("click", () => {
     const current = rootEl.getAttribute("data-theme");
-    applyTheme(current === "light" ? "dark" : "light");
+    applyTheme(current === "dark" ? "light" : "dark");
   });
 }
 
-function updateClock() {
-  const now = new Date();
-  const formatted = new Intl.DateTimeFormat("zh-CN", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    weekday: "long",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  }).format(now);
-  datetimeEl.textContent = formatted;
-}
-
-function updateModeBadge() {
+function updateEnvironmentBadges() {
   const isStandalone =
     window.matchMedia("(display-mode: standalone)").matches ||
     window.navigator.standalone === true;
 
-  if (isStandalone) {
-    modeBadgeEl.textContent = "桌面程序模式";
-    modeBadgeEl.className = "badge badge-standalone";
-  } else {
-    modeBadgeEl.textContent = "浏览器模式";
-    modeBadgeEl.className = "badge badge-browser";
-  }
-}
+  modeBadgeEl.textContent = isStandalone ? "桌面程序" : "浏览器";
+  modeBadgeEl.className = `mini-badge ${
+    isStandalone ? "is-standalone" : ""
+  }`.trim();
 
-function updateNetworkBadge() {
   if (navigator.onLine) {
     networkBadgeEl.textContent = "在线";
-    networkBadgeEl.className = "badge badge-online";
+    networkBadgeEl.className = "mini-badge is-online";
   } else {
-    networkBadgeEl.textContent = "离线（缓存运行）";
-    networkBadgeEl.className = "badge badge-offline";
+    networkBadgeEl.textContent = "离线";
+    networkBadgeEl.className = "mini-badge is-offline";
   }
 }
 
-function loadNotes() {
+function sanitizeBill(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const merchant = String(raw.merchant || "").trim();
+  const title = String(raw.title || "").trim();
+  const amount = Number(raw.amount);
+  if (!merchant || !title || Number.isNaN(amount) || amount < 0) {
+    return null;
+  }
+
+  const roundedAmount = Math.round(amount * 100) / 100;
+  const discount = Math.max(0, Math.round((Number(raw.discount) || 0) * 100) / 100);
+  const shipping = Math.max(0, Math.round((Number(raw.shipping) || 0) * 100) / 100);
+  const rawOriginal = Number(raw.originalPrice);
+  const originalPrice =
+    !Number.isNaN(rawOriginal) && rawOriginal > 0
+      ? Math.round(rawOriginal * 100) / 100
+      : Math.round(Math.max(0, roundedAmount + discount - shipping) * 100) / 100;
+
+  const status = ["success", "pending", "refunded"].includes(raw.status)
+    ? raw.status
+    : "success";
+
+  const tradeTime = raw.tradeTime
+    ? String(raw.tradeTime).trim()
+    : toDatetimeLocalValue();
+
+  return {
+    id: String(raw.id || `${Date.now()}-${Math.random().toString(16).slice(2, 8)}`),
+    merchant,
+    title,
+    amount: roundedAmount,
+    originalPrice,
+    discount,
+    shipping,
+    status,
+    paymentMethod: String(raw.paymentMethod || "花呗").trim() || "花呗",
+    category: String(raw.category || "淘宝购物").trim() || "淘宝购物",
+    payeeFull: String(raw.payeeFull || merchant).trim() || merchant,
+    tradeTime,
+    orderNo: String(raw.orderNo || "").trim() || generateOrderNo(),
+    merchantOrderNo:
+      String(raw.merchantOrderNo || "").trim() || generateMerchantOrderNo(),
+    note: String(raw.note || "").trim(),
+  };
+}
+
+function createSampleBills() {
+  const now = Date.now();
+  const t1 = toDatetimeLocalValue(new Date(now - 2 * 3600 * 1000));
+  const t2 = toDatetimeLocalValue(new Date(now - 26 * 3600 * 1000));
+  const t3 = toDatetimeLocalValue(new Date(now - 5 * 86400 * 1000));
+
+  return [
+    {
+      merchant: "天猫超市",
+      title: "维达抽纸整箱24包 + 蓝月亮洗衣液组合装",
+      amount: 89.9,
+      originalPrice: 119.9,
+      discount: 30.0,
+      shipping: 0,
+      status: "success",
+      paymentMethod: "余额宝",
+      category: "日用百货",
+      payeeFull: "浙江天猫技术有限公司（天猫超市）",
+      tradeTime: t1,
+      orderNo: "2026122122001489321456",
+      merchantOrderNo: "TB4192837465012",
+      note: "88VIP 95折叠加消费券优惠",
+    },
+    {
+      merchant: "Apple Store 官方旗舰店",
+      title: "Apple AirPods Pro (第二代) USB-C 无线耳机",
+      amount: 1699.0,
+      originalPrice: 1899.0,
+      discount: 200.0,
+      shipping: 0,
+      status: "pending",
+      paymentMethod: "花呗（3期免息）",
+      category: "服饰数码",
+      payeeFull: "苹果电脑贸易（上海）有限公司",
+      tradeTime: t2,
+      orderNo: "2026122022001933847201",
+      merchantOrderNo: "TB4192811029384",
+      note: "待付款订单，支持点击详情页直接确认付款",
+    },
+    {
+      merchant: "优衣库官方旗舰店",
+      title: "男装/女装 摇粒绒拉链开衫外套 深藏青 L码",
+      amount: 149.0,
+      originalPrice: 199.0,
+      discount: 50.0,
+      shipping: 0,
+      status: "refunded",
+      paymentMethod: "招商银行储蓄卡(8848)",
+      category: "服饰数码",
+      payeeFull: "迅销（中国）商贸有限公司",
+      tradeTime: t3,
+      orderNo: "2026121622001102948573",
+      merchantOrderNo: "TB4191029384756",
+      note: "尺码偏大已退货，款项原路退回银行卡",
+    },
+  ]
+    .map(sanitizeBill)
+    .filter(Boolean);
+}
+
+function loadBills() {
   try {
-    const raw = localStorage.getItem(STORAGE_NOTES_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    const raw = localStorage.getItem(STORAGE_BILLS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.map(sanitizeBill).filter(Boolean);
+      }
+    }
+    if (!localStorage.getItem(STORAGE_SEEDED_KEY)) {
+      const seeded = createSampleBills();
+      localStorage.setItem(STORAGE_SEEDED_KEY, "1");
+      localStorage.setItem(STORAGE_BILLS_KEY, JSON.stringify(seeded));
+      return seeded;
+    }
+    return [];
   } catch {
     return [];
   }
 }
 
-function saveNotes(notes) {
-  localStorage.setItem(STORAGE_NOTES_KEY, JSON.stringify(notes));
+function saveBills() {
+  localStorage.setItem(STORAGE_SEEDED_KEY, "1");
+  localStorage.setItem(STORAGE_BILLS_KEY, JSON.stringify(bills));
 }
 
-function renderNotes() {
-  const notes = loadNotes();
-  notesListEl.innerHTML = "";
-  notesCountEl.textContent = `${notes.length} 条`;
-  notesEmptyEl.classList.toggle("hidden", notes.length > 0);
+function updateMonthOptions() {
+  const prev = selectedMonth;
+  const months = Array.from(
+    new Set(bills.map((b) => getMonthKey(b.tradeTime)).filter(Boolean))
+  ).sort((a, b) => b.localeCompare(a));
 
-  notes.forEach((note) => {
-    const li = document.createElement("li");
-    li.className = "note-item";
+  monthFilterEl.innerHTML = "";
+  const allOpt = document.createElement("option");
+  allOpt.value = "all";
+  allOpt.textContent = "全部月份";
+  monthFilterEl.appendChild(allOpt);
 
-    const content = document.createElement("div");
-    content.className = "note-content";
+  months.forEach((ym) => {
+    const opt = document.createElement("option");
+    opt.value = ym;
+    opt.textContent = `${ym.slice(0, 4)}年${ym.slice(5, 7)}月`;
+    monthFilterEl.appendChild(opt);
+  });
 
-    const text = document.createElement("p");
-    text.className = "note-text";
-    text.textContent = note.text;
+  selectedMonth = prev === "all" || months.includes(prev) ? prev : "all";
+  monthFilterEl.value = selectedMonth;
+}
 
-    const time = document.createElement("p");
-    time.className = "note-time";
-    time.textContent = note.createdAt;
+function renderSummaryAndTabs(monthScopedBills) {
+  let successAmount = 0;
+  let successCount = 0;
+  let pendingAmount = 0;
+  let pendingCount = 0;
+  let refundAmount = 0;
+  let refundCount = 0;
 
-    content.appendChild(text);
-    content.appendChild(time);
+  monthScopedBills.forEach((bill) => {
+    if (bill.status === "success") {
+      successAmount += bill.amount;
+      successCount += 1;
+    } else if (bill.status === "pending") {
+      pendingAmount += bill.amount;
+      pendingCount += 1;
+    } else if (bill.status === "refunded") {
+      refundAmount += bill.amount;
+      refundCount += 1;
+    }
+  });
 
-    const delBtn = document.createElement("button");
-    delBtn.type = "button";
-    delBtn.className = "delete-btn";
-    delBtn.textContent = "删除";
-    delBtn.addEventListener("click", () => {
-      const next = loadNotes().filter((item) => item.id !== note.id);
-      saveNotes(next);
-      renderNotes();
-    });
+  summaryTotalCountEl.textContent = `共 ${monthScopedBills.length} 笔账单`;
+  summarySpendAmountEl.textContent = `-${formatMoney(successAmount)}`;
+  summaryPendingInfoEl.textContent = `${formatMoney(pendingAmount)} · ${pendingCount} 笔`;
+  summaryRefundInfoEl.textContent = `+${formatMoney(refundAmount)} · ${refundCount} 笔`;
 
-    li.appendChild(content);
-    li.appendChild(delBtn);
-    notesListEl.appendChild(li);
+  const counts = {
+    all: monthScopedBills.length,
+    success: successCount,
+    pending: pendingCount,
+    refunded: refundCount,
+  };
+  Object.entries(counts).forEach(([key, val]) => {
+    const el = statusTabsEl.querySelector(`[data-count-for="${key}"]`);
+    if (el) el.textContent = String(val);
   });
 }
 
-function initNotes() {
-  renderNotes();
-  noteFormEl.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const value = noteInputEl.value.trim();
-    if (!value) return;
+function renderBills() {
+  updateMonthOptions();
 
-    const nowText = new Intl.DateTimeFormat("zh-CN", {
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    }).format(new Date());
+  const monthScoped = bills.filter((bill) => {
+    if (selectedMonth === "all") return true;
+    return getMonthKey(bill.tradeTime) === selectedMonth;
+  });
 
-    const notes = loadNotes();
-    notes.unshift({
-      id: `${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
-      text: value,
-      createdAt: nowText,
+  renderSummaryAndTabs(monthScoped);
+
+  const keyword = searchQuery.trim().toLowerCase();
+  const filtered = monthScoped
+    .filter((bill) => {
+      if (activeStatus !== "all" && bill.status !== activeStatus) return false;
+      if (keyword) {
+        const hay = `${bill.merchant} ${bill.title} ${bill.orderNo} ${bill.merchantOrderNo} ${bill.paymentMethod} ${bill.category} ${bill.note}`.toLowerCase();
+        if (!hay.includes(keyword)) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => b.tradeTime.localeCompare(a.tradeTime));
+
+  billsListEl.innerHTML = "";
+  filteredCountEl.textContent =
+    filtered.length > 0
+      ? `共 ${filtered.length} 笔 · 点击查看详情`
+      : "暂无匹配账单";
+
+  if (filtered.length === 0) {
+    emptyStateEl.classList.remove("hidden");
+    if (bills.length === 0) {
+      emptyTitleEl.textContent = "暂无付款账单";
+      emptyDescEl.textContent =
+        "点击右上角“+ 记一笔”添加付款账单，或恢复示例账单体验详情页。";
+      loadSampleBtn.classList.remove("hidden");
+    } else {
+      emptyTitleEl.textContent = "没有符合筛选条件的账单";
+      emptyDescEl.textContent = "请尝试切换交易状态、月份或清空搜索词。";
+      loadSampleBtn.classList.add("hidden");
+    }
+    return;
+  }
+
+  emptyStateEl.classList.add("hidden");
+
+  filtered.forEach((bill) => {
+    const statusInfo = STATUS_META[bill.status] || STATUS_META.success;
+    const li = document.createElement("li");
+    li.className = "card bill-row-card";
+    li.tabIndex = 0;
+    li.setAttribute("role", "button");
+    li.setAttribute("aria-label", `查看 ${bill.merchant} 账单详情`);
+    li.addEventListener("click", () => openDetailDialog(bill.id));
+    li.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openDetailDialog(bill.id);
+      }
     });
-    saveNotes(notes);
-    noteInputEl.value = "";
-    renderNotes();
+
+    const avatar = document.createElement("div");
+    avatar.className = "shop-avatar";
+    avatar.style.backgroundColor = pickAvatarColor(bill.merchant);
+    avatar.textContent = bill.merchant.slice(0, 1);
+
+    const main = document.createElement("div");
+    main.className = "bill-row-main";
+
+    const top = document.createElement("div");
+    top.className = "bill-row-top";
+
+    const merchantEl = document.createElement("p");
+    merchantEl.className = "bill-merchant";
+    merchantEl.textContent = bill.merchant;
+
+    const amountEl = document.createElement("p");
+    amountEl.className = "bill-row-amount";
+    if (bill.status === "refunded") {
+      amountEl.classList.add("amount-refund");
+      amountEl.textContent = `+${formatPlainMoney(bill.amount)}`;
+    } else {
+      if (bill.status === "pending") amountEl.classList.add("amount-pending");
+      amountEl.textContent = `-${formatPlainMoney(bill.amount)}`;
+    }
+
+    top.appendChild(merchantEl);
+    top.appendChild(amountEl);
+
+    const descEl = document.createElement("p");
+    descEl.className = "bill-item-desc";
+    descEl.textContent = bill.title;
+
+    const bottom = document.createElement("div");
+    bottom.className = "bill-row-bottom";
+
+    const tags = document.createElement("div");
+    tags.className = "bill-row-tags";
+
+    const statusPill = document.createElement("span");
+    statusPill.className = `status-pill ${statusInfo.pillClass}`;
+    statusPill.textContent = statusInfo.label;
+
+    const methodSpan = document.createElement("span");
+    methodSpan.textContent = `${bill.paymentMethod} · ${formatShortTime(
+      bill.tradeTime
+    )}`;
+
+    tags.appendChild(statusPill);
+    tags.appendChild(methodSpan);
+
+    const catSpan = document.createElement("span");
+    catSpan.textContent = bill.category;
+
+    bottom.appendChild(tags);
+    bottom.appendChild(catSpan);
+
+    main.appendChild(top);
+    main.appendChild(descEl);
+    main.appendChild(bottom);
+
+    li.appendChild(avatar);
+    li.appendChild(main);
+    billsListEl.appendChild(li);
+  });
+}
+
+function openDetailDialog(billId) {
+  const bill = bills.find((item) => item.id === billId);
+  if (!bill) return;
+  activeDetailId = bill.id;
+
+  const statusInfo = STATUS_META[bill.status] || STATUS_META.success;
+
+  detailAvatarEl.style.backgroundColor = pickAvatarColor(bill.merchant);
+  detailAvatarEl.textContent = bill.merchant.slice(0, 1);
+  detailMerchantEl.textContent = bill.merchant;
+
+  if (bill.status === "refunded") {
+    detailAmountEl.textContent = `+${formatPlainMoney(bill.amount)}`;
+    detailAmountEl.className = "detail-amount refund-color";
+  } else {
+    detailAmountEl.textContent = `-${formatPlainMoney(bill.amount)}`;
+    detailAmountEl.className =
+      bill.status === "pending"
+        ? "detail-amount pending-color"
+        : "detail-amount";
+  }
+  detailStatusSubEl.textContent = statusInfo.label;
+
+  detailOriginalPriceEl.textContent = formatMoney(bill.originalPrice);
+  detailDiscountEl.textContent =
+    bill.discount > 0 ? `-${formatMoney(bill.discount)}` : "¥0.00";
+  detailShippingEl.textContent =
+    bill.shipping > 0 ? formatMoney(bill.shipping) : "免运费";
+  detailActualPayEl.textContent = formatMoney(bill.amount);
+
+  detailStatusTextEl.textContent = statusInfo.label;
+  detailPaymentMethodEl.textContent = bill.paymentMethod;
+  detailItemTitleEl.textContent = bill.title;
+  detailPayeeFullEl.textContent = bill.payeeFull;
+  detailCategoryEl.textContent = bill.category;
+  detailTimeEl.textContent = formatTradeTime(bill.tradeTime);
+  detailOrderNoEl.textContent = bill.orderNo;
+  detailMerchantNoEl.textContent = bill.merchantOrderNo;
+  detailNoteEl.textContent = bill.note || "无";
+
+  if (bill.status === "pending") {
+    detailStatusActionBtn.textContent = "确认付款";
+  } else if (bill.status === "success") {
+    detailStatusActionBtn.textContent = "标记退款";
+  } else {
+    detailStatusActionBtn.textContent = "恢复交易成功";
+  }
+
+  if (!detailDialogEl.open) {
+    if (typeof detailDialogEl.showModal === "function") {
+      detailDialogEl.showModal();
+    } else {
+      detailDialogEl.setAttribute("open", "");
+    }
+  }
+}
+
+function closeDetailDialog() {
+  activeDetailId = null;
+  if (typeof detailDialogEl.close === "function" && detailDialogEl.open) {
+    detailDialogEl.close();
+  } else {
+    detailDialogEl.removeAttribute("open");
+  }
+}
+
+function openBillDialog(bill = null) {
+  if (bill) {
+    dialogTitleEl.textContent = "编辑付款账单";
+    billIdInput.value = bill.id;
+    billMerchantInput.value = bill.merchant;
+    billTitleInput.value = bill.title;
+    billAmountInput.value = String(bill.amount);
+    billStatusInput.value = bill.status;
+    billOriginalInput.value = String(bill.originalPrice);
+    billDiscountInput.value = bill.discount > 0 ? String(bill.discount) : "";
+    billShippingInput.value = bill.shipping > 0 ? String(bill.shipping) : "";
+    billMethodInput.value = bill.paymentMethod;
+    billCategoryInput.value = bill.category;
+    billTimeInput.value = bill.tradeTime.slice(0, 16);
+    billPayeeFullInput.value = bill.payeeFull;
+    billOrderNoInput.value = bill.orderNo;
+    billMerchantNoInput.value = bill.merchantOrderNo;
+    billNoteInput.value = bill.note;
+  } else {
+    dialogTitleEl.textContent = "记一笔付款";
+    billIdInput.value = "";
+    billFormEl.reset();
+    billStatusInput.value = "success";
+    billMethodInput.value = "花呗";
+    billCategoryInput.value = "淘宝购物";
+    billTimeInput.value = toDatetimeLocalValue();
+  }
+
+  if (typeof billDialogEl.showModal === "function") {
+    billDialogEl.showModal();
+  } else {
+    billDialogEl.setAttribute("open", "");
+  }
+}
+
+function closeBillDialog() {
+  if (typeof billDialogEl.close === "function" && billDialogEl.open) {
+    billDialogEl.close();
+  } else {
+    billDialogEl.removeAttribute("open");
+  }
+}
+
+async function copyText(text, label) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    showToast(`已复制${label}`);
+  } catch {
+    showToast("复制失败，请长按手动复制");
+  }
+}
+
+function downloadFile(filename, content, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+function escapeCsvCell(value) {
+  const str = String(value ?? "");
+  if (/[",\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+function restoreSampleBills(confirmIfNotEmpty) {
+  if (confirmIfNotEmpty && bills.length > 0) {
+    if (!window.confirm("将载入 3 笔淘宝示例账单并合并到当前列表顶部，确定继续吗？")) {
+      return;
+    }
+  }
+  const samples = createSampleBills();
+  bills = [...samples, ...bills];
+  saveBills();
+  renderBills();
+  showToast("已载入淘宝示例账单");
+}
+
+function initEvents() {
+  openAddBtn.addEventListener("click", () => openBillDialog(null));
+  emptyAddBtn.addEventListener("click", () => openBillDialog(null));
+  loadSampleBtn.addEventListener("click", () => restoreSampleBills(false));
+  resetSampleBtn.addEventListener("click", () => restoreSampleBills(true));
+
+  closeDialogBtn.addEventListener("click", closeBillDialog);
+  cancelDialogBtn.addEventListener("click", closeBillDialog);
+  billDialogEl.addEventListener("click", (event) => {
+    if (event.target === billDialogEl) closeBillDialog();
+  });
+
+  detailBackBtn.addEventListener("click", closeDetailDialog);
+  detailEditBtn.addEventListener("click", () => {
+    const bill = bills.find((b) => b.id === activeDetailId);
+    if (!bill) return;
+    openBillDialog(bill);
+  });
+
+  copyOrderBtn.addEventListener("click", () => {
+    const bill = bills.find((b) => b.id === activeDetailId);
+    if (bill) copyText(bill.orderNo, "订单号");
+  });
+
+  copyMerchantNoBtn.addEventListener("click", () => {
+    const bill = bills.find((b) => b.id === activeDetailId);
+    if (bill) copyText(bill.merchantOrderNo, "商户订单号");
+  });
+
+  detailCopySummaryBtn.addEventListener("click", () => {
+    const bill = bills.find((b) => b.id === activeDetailId);
+    if (!bill) return;
+    const statusLabel = (STATUS_META[bill.status] || STATUS_META.success).label;
+    const text = [
+      `商户：${bill.merchant}`,
+      `商品：${bill.title}`,
+      `状态：${statusLabel}`,
+      `实付款：${formatMoney(bill.amount)}`,
+      `付款方式：${bill.paymentMethod}`,
+      `交易时间：${formatTradeTime(bill.tradeTime)}`,
+      `订单号：${bill.orderNo}`,
+    ].join("\n");
+    copyText(text, "账单详情");
+  });
+
+  detailStatusActionBtn.addEventListener("click", () => {
+    const bill = bills.find((b) => b.id === activeDetailId);
+    if (!bill) return;
+    if (bill.status === "pending") {
+      bill.status = "success";
+      showToast("已确认付款，状态更新为交易成功");
+    } else if (bill.status === "success") {
+      bill.status = "refunded";
+      showToast("已标记为已退款");
+    } else {
+      bill.status = "success";
+      showToast("已恢复为交易成功");
+    }
+    saveBills();
+    renderBills();
+    openDetailDialog(bill.id);
+  });
+
+  detailDeleteBtn.addEventListener("click", () => {
+    const bill = bills.find((b) => b.id === activeDetailId);
+    if (!bill) return;
+    if (!window.confirm(`确定要删除“${bill.merchant} - ${bill.title}”吗？`)) {
+      return;
+    }
+    bills = bills.filter((item) => item.id !== bill.id);
+    saveBills();
+    closeDetailDialog();
+    renderBills();
+    showToast("账单已删除");
+  });
+
+  billFormEl.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const editingId = billIdInput.value.trim();
+    const existing = editingId ? bills.find((b) => b.id === editingId) : null;
+
+    const candidate = sanitizeBill({
+      id: editingId || undefined,
+      merchant: billMerchantInput.value,
+      title: billTitleInput.value,
+      amount: billAmountInput.value,
+      status: billStatusInput.value,
+      originalPrice: billOriginalInput.value,
+      discount: billDiscountInput.value,
+      shipping: billShippingInput.value,
+      paymentMethod: billMethodInput.value,
+      category: billCategoryInput.value,
+      tradeTime: billTimeInput.value,
+      payeeFull: billPayeeFullInput.value || billMerchantInput.value,
+      orderNo: billOrderNoInput.value,
+      merchantOrderNo: billMerchantNoInput.value,
+      note: billNoteInput.value,
+    });
+
+    if (!candidate) {
+      showToast("请填写商户名称、商品说明和有效实付金额");
+      return;
+    }
+
+    if (existing) {
+      bills = bills.map((item) => (item.id === existing.id ? candidate : item));
+      showToast("账单已更新");
+    } else {
+      bills.unshift(candidate);
+      showToast("已记入新账单");
+    }
+
+    saveBills();
+    closeBillDialog();
+    renderBills();
+    if (activeDetailId && existing && activeDetailId === existing.id) {
+      openDetailDialog(candidate.id);
+    }
+  });
+
+  statusTabsEl.addEventListener("click", (event) => {
+    const btn = event.target.closest(".filter-tab");
+    if (!btn) return;
+    activeStatus = btn.dataset.status || "all";
+    statusTabsEl.querySelectorAll(".filter-tab").forEach((tab) => {
+      tab.classList.toggle("active", tab === btn);
+    });
+    renderBills();
+  });
+
+  monthFilterEl.addEventListener("change", () => {
+    selectedMonth = monthFilterEl.value;
+    renderBills();
+  });
+
+  searchInputEl.addEventListener("input", () => {
+    searchQuery = searchInputEl.value;
+    renderBills();
+  });
+
+  exportJsonBtn.addEventListener("click", () => {
+    const payload = JSON.stringify(bills, null, 2);
+    downloadFile(
+      `taobao-bills-${toDatetimeLocalValue().slice(0, 10)}.json`,
+      payload,
+      "application/json"
+    );
+    showToast("已导出 JSON 备份");
+  });
+
+  importJsonBtn.addEventListener("click", () => {
+    importFileInput.click();
+  });
+
+  importFileInput.addEventListener("change", async () => {
+    const file = importFileInput.files && importFileInput.files[0];
+    importFileInput.value = "";
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!Array.isArray(parsed)) throw new Error("invalid");
+      const valid = parsed.map(sanitizeBill).filter(Boolean);
+      if (valid.length === 0 && parsed.length > 0) throw new Error("invalid");
+      bills = valid;
+      saveBills();
+      renderBills();
+      showToast(`已导入 ${valid.length} 笔账单`);
+    } catch {
+      showToast("导入失败：JSON 格式无效");
+    }
+  });
+
+  exportCsvBtn.addEventListener("click", () => {
+    const headers = [
+      "商户/店铺",
+      "商品说明",
+      "交易状态",
+      "实付金额",
+      "商品原价",
+      "优惠抵扣",
+      "运费",
+      "付款方式",
+      "账单分类",
+      "交易时间",
+      "订单号",
+      "商户订单号",
+      "备注",
+    ];
+    const rows = bills.map((b) => [
+      b.merchant,
+      b.title,
+      (STATUS_META[b.status] || STATUS_META.success).label,
+      formatPlainMoney(b.amount),
+      formatPlainMoney(b.originalPrice),
+      formatPlainMoney(b.discount),
+      formatPlainMoney(b.shipping),
+      b.paymentMethod,
+      b.category,
+      formatTradeTime(b.tradeTime),
+      b.orderNo,
+      b.merchantOrderNo,
+      b.note,
+    ]);
+    const csv =
+      "\uFEFF" +
+      [headers, ...rows]
+        .map((row) => row.map(escapeCsvCell).join(","))
+        .join("\n");
+    downloadFile(
+      `taobao-bills-${toDatetimeLocalValue().slice(0, 10)}.csv`,
+      csv,
+      "text/csv;charset=utf-8"
+    );
+    showToast("已导出 CSV 表格");
   });
 }
 
@@ -173,7 +942,7 @@ function initInstallPrompt() {
   window.addEventListener("appinstalled", () => {
     deferredPrompt = null;
     installBtnEl.classList.add("hidden");
-    updateModeBadge();
+    updateEnvironmentBadges();
   });
 }
 
@@ -185,15 +954,15 @@ function registerServiceWorker() {
 }
 
 initTheme();
-updateClock();
-setInterval(updateClock, 1000);
-updateModeBadge();
-updateNetworkBadge();
-window.addEventListener("online", updateNetworkBadge);
-window.addEventListener("offline", updateNetworkBadge);
+updateEnvironmentBadges();
+window.addEventListener("online", updateEnvironmentBadges);
+window.addEventListener("offline", updateEnvironmentBadges);
 window
   .matchMedia("(display-mode: standalone)")
-  .addEventListener("change", updateModeBadge);
-initNotes();
+  .addEventListener("change", updateEnvironmentBadges);
+
+bills = loadBills();
+initEvents();
 initInstallPrompt();
+renderBills();
 registerServiceWorker();

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="apple-mobile-web-app-title" content="我的探索" />
+    <title>我的探索</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="hero-card">
+        <div class="hero-top">
+          <div>
+            <p class="eyebrow">MOBILE PWA DEMO</p>
+            <h1>我的探索</h1>
+          </div>
+          <button
+            id="theme-toggle"
+            class="icon-btn"
+            type="button"
+            aria-label="切换深浅色主题"
+            title="切换深浅色主题"
+          >
+            🌙
+          </button>
+        </div>
+
+        <p id="live-datetime" class="datetime-text" aria-live="polite">
+          正在加载时间...
+        </p>
+
+        <div class="status-row">
+          <span id="mode-badge" class="badge badge-browser">浏览器访问</span>
+          <span id="network-badge" class="badge badge-online">在线</span>
+        </div>
+      </header>
+
+      <section class="card" aria-labelledby="notes-heading">
+        <div class="card-header">
+          <div>
+            <h2 id="notes-heading">随手记</h2>
+            <p class="muted">数据保存在本地浏览器，离线也可用</p>
+          </div>
+          <span id="notes-count" class="count-pill">0 条</span>
+        </div>
+
+        <form id="note-form" class="note-form">
+          <input
+            id="note-input"
+            type="text"
+            maxlength="120"
+            placeholder="写一条想法、待办或备忘..."
+            autocomplete="off"
+          />
+          <button type="submit" class="primary-btn">添加</button>
+        </form>
+
+        <ul id="notes-list" class="notes-list"></ul>
+        <p id="notes-empty" class="empty-state">
+          还没有记录，试着在上面添加一条吧。
+        </p>
+      </section>
+
+      <section class="card install-card" aria-labelledby="install-heading">
+        <details open>
+          <summary id="install-heading" class="install-summary">
+            <span>添加到手机桌面</span>
+            <span class="summary-hint">iOS / Android</span>
+          </summary>
+
+          <div class="install-body">
+            <button id="install-btn" class="install-btn hidden" type="button">
+              一键安装到手机桌面
+            </button>
+
+            <div class="guide-block">
+              <h3>iPhone / iPad（Safari）</h3>
+              <ol>
+                <li>用 Safari 打开当前页面链接。</li>
+                <li>点击底部栏的 <strong>分享</strong> 按钮（方框带向上箭头）。</li>
+                <li>向下滑动选择 <strong>添加到主屏幕</strong>，点击右上角 <strong>添加</strong>。</li>
+              </ol>
+            </div>
+
+            <div class="guide-block">
+              <h3>Android（Chrome / Edge）</h3>
+              <ol>
+                <li>用 Chrome 或 Edge 打开当前页面链接。</li>
+                <li>若上方出现安装按钮可直接点击；或点击右上角 <strong>⋮ 菜单</strong>。</li>
+                <li>选择 <strong>添加到主屏幕</strong> / <strong>安装应用</strong>。</li>
+              </ol>
+            </div>
+          </div>
+        </details>
+      </section>
+    </main>
+
+    <script src="./app.js" defer></script>
+  </body>
+</html>

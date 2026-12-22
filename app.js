@@ -587,11 +587,13 @@ function openDetailDialog(billId) {
   detailNoteEl.textContent = bill.note || "无";
 
   if (bill.status === "pending") {
+    detailStatusActionBtn.classList.remove("hidden");
     detailStatusActionBtn.textContent = "确认付款";
-  } else if (bill.status === "success") {
-    detailStatusActionBtn.textContent = "标记退款";
-  } else {
+  } else if (bill.status === "refunded") {
+    detailStatusActionBtn.classList.remove("hidden");
     detailStatusActionBtn.textContent = "恢复交易成功";
+  } else {
+    detailStatusActionBtn.classList.add("hidden");
   }
 
   if (!detailDialogEl.open) {
@@ -757,12 +759,11 @@ function initEvents() {
     if (bill.status === "pending") {
       bill.status = "success";
       showToast("已确认付款，状态更新为交易成功");
-    } else if (bill.status === "success") {
-      bill.status = "refunded";
-      showToast("已标记为已退款");
-    } else {
+    } else if (bill.status === "refunded") {
       bill.status = "success";
       showToast("已恢复为交易成功");
+    } else {
+      return;
     }
     saveBills();
     renderBills();

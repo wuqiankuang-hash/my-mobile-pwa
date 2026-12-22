@@ -1,4 +1,4 @@
-const CACHE_NAME = "payment-bills-pwa-v3";
+const CACHE_NAME = "payment-bills-pwa-v4";
 const PRECACHE_URLS = [
   "./",
   "./index.html",

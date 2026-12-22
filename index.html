@@ -40,6 +40,9 @@
           >
             🌙
           </button>
+          <button id="open-shops-btn" class="ghost-btn" type="button">
+            店铺管理
+          </button>
           <button id="open-add-btn" class="orange-btn" type="button">
             + 记一笔
           </button>
@@ -221,7 +224,6 @@
             </button>
             <div id="detail-more-menu" class="tb-more-menu hidden" role="menu">
               <button type="button" class="tb-menu-item" data-menu-action="edit">编辑账单</button>
-              <button type="button" class="tb-menu-item" data-menu-action="image">更换商品图片</button>
               <button type="button" class="tb-menu-item" data-menu-action="copy">复制订单摘要</button>
               <button type="button" class="tb-menu-item tb-menu-danger" data-menu-action="delete">删除账单</button>
             </div>
@@ -245,23 +247,10 @@
             </div>
 
             <div class="tb-item-row">
-              <button
-                id="detail-thumb"
-                class="tb-item-thumb"
-                type="button"
-                aria-label="点击更换商品图片"
-                title="点击更换商品图片"
-              >
+              <div id="detail-thumb" class="tb-item-thumb">
                 <span id="detail-thumb-fallback">淘</span>
                 <img id="detail-thumb-img" class="hidden" alt="商品图片" />
-                <span class="thumb-edit-tag">换图</span>
-              </button>
-              <input
-                id="detail-image-input"
-                type="file"
-                accept="image/*"
-                class="hidden"
-              />
+              </div>
               <div class="tb-item-info">
                 <p id="detail-item-title" class="tb-item-title">商品说明</p>
                 <p id="detail-item-sub" class="tb-item-sku"></p>
@@ -425,6 +414,13 @@
         <input type="hidden" id="bill-id-input" />
 
         <div class="form-grid">
+          <label class="field">
+            <span>从店铺商品快速选择 (选填)</span>
+            <select id="bill-shop-product-select">
+              <option value="">手动填写或从店铺商品选择...</option>
+            </select>
+          </label>
+
           <label class="field">
             <span>商户 / 店铺名称 *</span>
             <input
@@ -616,6 +612,197 @@
           <button id="save-bill-btn" class="orange-btn" type="submit">
             保存账单
           </button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- 店铺管理弹窗 -->
+    <dialog id="shop-dialog" class="detail-dialog" aria-labelledby="shop-page-title">
+      <div class="detail-shell">
+        <header class="detail-topbar shop-topbar">
+          <button
+            id="shop-back-btn"
+            class="tb-nav-icon-btn"
+            type="button"
+            aria-label="返回"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+          <h2 id="shop-page-title" class="tb-nav-title">店铺管理</h2>
+          <button id="open-add-shop-btn" class="orange-btn btn-sm" type="button">
+            + 新增店铺
+          </button>
+        </header>
+
+        <div class="detail-scroll shop-scroll">
+          <div id="shops-list" class="shops-list"></div>
+          <div id="shops-empty" class="card empty-card hidden">
+            <p class="empty-title">还没有店铺</p>
+            <p class="empty-desc">
+              先添加一个常用店铺，并在店铺下维护商品名称、默认价格与商品图片，记账时可直接选用。
+            </p>
+            <button id="empty-add-shop-btn" class="orange-btn" type="button">
+              + 添加第一个店铺
+            </button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- 新增 / 编辑店铺弹窗 -->
+    <dialog id="shop-form-dialog" class="bill-dialog" aria-labelledby="shop-form-title">
+      <form id="shop-form" class="dialog-form" method="dialog">
+        <div class="dialog-header">
+          <h2 id="shop-form-title">新增店铺</h2>
+          <button
+            id="close-shop-form-btn"
+            class="icon-btn small-icon-btn"
+            type="button"
+            aria-label="关闭弹窗"
+          >
+            ✕
+          </button>
+        </div>
+
+        <input type="hidden" id="shop-id-input" />
+
+        <div class="form-grid">
+          <label class="field">
+            <span>店铺名称 *</span>
+            <input
+              id="shop-name-input"
+              type="text"
+              required
+              maxlength="40"
+              placeholder="例如：天猫超市、Apple Store 官方旗舰店"
+            />
+          </label>
+
+          <div class="field-row">
+            <label class="field">
+              <span>店铺标签</span>
+              <select id="shop-tag-input">
+                <option value="淘宝">淘宝</option>
+                <option value="天猫">天猫</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>收款方全称 (选填)</span>
+              <input
+                id="shop-payee-input"
+                type="text"
+                maxlength="60"
+                placeholder="默认同店铺名称"
+              />
+            </label>
+          </div>
+        </div>
+
+        <div class="dialog-actions">
+          <button id="cancel-shop-form-btn" class="ghost-btn" type="button">
+            取消
+          </button>
+          <button class="orange-btn" type="submit">保存店铺</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- 新增 / 编辑店铺商品弹窗 -->
+    <dialog id="product-form-dialog" class="bill-dialog" aria-labelledby="product-form-title">
+      <form id="product-form" class="dialog-form" method="dialog">
+        <div class="dialog-header">
+          <h2 id="product-form-title">添加店铺商品</h2>
+          <button
+            id="close-product-form-btn"
+            class="icon-btn small-icon-btn"
+            type="button"
+            aria-label="关闭弹窗"
+          >
+            ✕
+          </button>
+        </div>
+
+        <input type="hidden" id="product-shop-id-input" />
+        <input type="hidden" id="product-id-input" />
+
+        <div class="form-grid">
+          <label class="field">
+            <span>商品名称 *</span>
+            <input
+              id="product-title-input"
+              type="text"
+              required
+              maxlength="80"
+              placeholder="例如：维达抽纸整箱24包"
+            />
+          </label>
+
+          <div class="field-row">
+            <label class="field">
+              <span>商品价格 (¥) *</span>
+              <input
+                id="product-price-input"
+                type="number"
+                inputmode="decimal"
+                step="0.01"
+                min="0"
+                required
+                placeholder="0.00"
+              />
+            </label>
+
+            <label class="field">
+              <span>规格 / 默认备注</span>
+              <input
+                id="product-spec-input"
+                type="text"
+                maxlength="80"
+                placeholder="例如：整箱装 / 官方标配"
+              />
+            </label>
+          </div>
+
+          <div class="field">
+            <span>商品图片 (选填)</span>
+            <div class="image-picker-row">
+              <div id="product-image-preview" class="image-preview-box">
+                <span id="product-image-fallback">图</span>
+                <img id="product-image-preview-img" class="hidden" alt="商品图片预览" />
+              </div>
+              <div class="image-picker-controls">
+                <div class="image-picker-btns">
+                  <button id="product-choose-image-btn" class="ghost-btn btn-sm" type="button">
+                    选择图片
+                  </button>
+                  <button id="product-clear-image-btn" class="ghost-btn btn-sm" type="button">
+                    恢复默认
+                  </button>
+                </div>
+                <input
+                  id="product-image-file-input"
+                  type="file"
+                  accept="image/*"
+                  class="hidden"
+                />
+                <input
+                  id="product-image-url-input"
+                  type="url"
+                  maxlength="500"
+                  placeholder="或粘贴图片链接 https://..."
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dialog-actions">
+          <button id="cancel-product-form-btn" class="ghost-btn" type="button">
+            取消
+          </button>
+          <button class="orange-btn" type="submit">保存商品</button>
         </div>
       </form>
     </dialog>

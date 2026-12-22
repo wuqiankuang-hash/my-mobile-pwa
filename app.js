@@ -1,5 +1,7 @@
 const STORAGE_BILLS_KEY = "taobao_payment_bills_v1";
 const STORAGE_SEEDED_KEY = "taobao_payment_bills_seeded_v1";
+const STORAGE_SHOPS_KEY = "taobao_payment_shops_v1";
+const STORAGE_SHOPS_SEEDED_KEY = "taobao_payment_shops_seeded_v1";
 const STORAGE_THEME_KEY = "taobao_payment_theme_v1";
 
 const STATUS_META = {
@@ -40,6 +42,7 @@ const emptyDescEl = document.getElementById("empty-desc");
 const emptyAddBtn = document.getElementById("empty-add-btn");
 const loadSampleBtn = document.getElementById("load-sample-btn");
 
+const openShopsBtn = document.getElementById("open-shops-btn");
 const openAddBtn = document.getElementById("open-add-btn");
 const exportJsonBtn = document.getElementById("export-json-btn");
 const importJsonBtn = document.getElementById("import-json-btn");
@@ -56,12 +59,12 @@ const detailPageTitleEl = document.getElementById("detail-page-title");
 const detailMoreBtn = document.getElementById("detail-more-btn");
 const detailMoreMenuEl = document.getElementById("detail-more-menu");
 const detailInvoiceRowEl = document.getElementById("detail-invoice-row");
+const detailShopTagEl = document.getElementById("detail-shop-tag");
 const detailMerchantEl = document.getElementById("detail-merchant");
 const detailVisitShopEl = document.getElementById("detail-visit-shop");
 const detailThumbEl = document.getElementById("detail-thumb");
 const detailThumbFallbackEl = document.getElementById("detail-thumb-fallback");
 const detailThumbImgEl = document.getElementById("detail-thumb-img");
-const detailImageInput = document.getElementById("detail-image-input");
 const detailItemTitleEl = document.getElementById("detail-item-title");
 const detailItemSubEl = document.getElementById("detail-item-sub");
 const detailReturnTagEl = document.getElementById("detail-return-tag");
@@ -105,6 +108,7 @@ const billFormEl = document.getElementById("bill-form");
 const closeDialogBtn = document.getElementById("close-dialog-btn");
 const cancelDialogBtn = document.getElementById("cancel-dialog-btn");
 const billIdInput = document.getElementById("bill-id-input");
+const billShopProductSelect = document.getElementById("bill-shop-product-select");
 const billMerchantInput = document.getElementById("bill-merchant-input");
 const billTitleInput = document.getElementById("bill-title-input");
 const billImageFallbackEl = document.getElementById("bill-image-fallback");
@@ -125,12 +129,49 @@ const billOrderNoInput = document.getElementById("bill-order-no-input");
 const billMerchantNoInput = document.getElementById("bill-merchant-no-input");
 const billNoteInput = document.getElementById("bill-note-input");
 
+// 店铺管理与商品管理元素
+const shopDialogEl = document.getElementById("shop-dialog");
+const shopBackBtn = document.getElementById("shop-back-btn");
+const openAddShopBtn = document.getElementById("open-add-shop-btn");
+const emptyAddShopBtn = document.getElementById("empty-add-shop-btn");
+const shopsListEl = document.getElementById("shops-list");
+const shopsEmptyEl = document.getElementById("shops-empty");
+
+const shopFormDialogEl = document.getElementById("shop-form-dialog");
+const shopFormTitleEl = document.getElementById("shop-form-title");
+const shopFormEl = document.getElementById("shop-form");
+const closeShopFormBtn = document.getElementById("close-shop-form-btn");
+const cancelShopFormBtn = document.getElementById("cancel-shop-form-btn");
+const shopIdInput = document.getElementById("shop-id-input");
+const shopNameInput = document.getElementById("shop-name-input");
+const shopTagInput = document.getElementById("shop-tag-input");
+const shopPayeeInput = document.getElementById("shop-payee-input");
+
+const productFormDialogEl = document.getElementById("product-form-dialog");
+const productFormTitleEl = document.getElementById("product-form-title");
+const productFormEl = document.getElementById("product-form");
+const closeProductFormBtn = document.getElementById("close-product-form-btn");
+const cancelProductFormBtn = document.getElementById("cancel-product-form-btn");
+const productShopIdInput = document.getElementById("product-shop-id-input");
+const productIdInput = document.getElementById("product-id-input");
+const productTitleInput = document.getElementById("product-title-input");
+const productPriceInput = document.getElementById("product-price-input");
+const productSpecInput = document.getElementById("product-spec-input");
+const productImageFallbackEl = document.getElementById("product-image-fallback");
+const productImagePreviewImgEl = document.getElementById("product-image-preview-img");
+const productChooseImageBtn = document.getElementById("product-choose-image-btn");
+const productClearImageBtn = document.getElementById("product-clear-image-btn");
+const productImageFileInput = document.getElementById("product-image-file-input");
+const productImageUrlInput = document.getElementById("product-image-url-input");
+
 let bills = [];
+let shops = [];
 let activeStatus = "all";
 let selectedMonth = "all";
 let searchQuery = "";
 let activeDetailId = null;
 let pendingFormImage = "";
+let pendingProductImage = "";
 let detailInfoExpanded = true;
 let deferredPrompt = null;
 let toastTimer = null;
@@ -444,6 +485,106 @@ function saveBills() {
   }
 }
 
+function sanitizeProduct(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const title = String(raw.title || "").trim();
+  const price = Number(raw.price);
+  if (!title || Number.isNaN(price) || price < 0) return null;
+  return {
+    id: String(raw.id || `prod-${Date.now()}-${Math.random().toString(16).slice(2, 7)}`),
+    title,
+    price: Math.round(price * 100) / 100,
+    spec: String(raw.spec || "").trim(),
+    image: isSafeImageSrc(raw.image) ? String(raw.image).trim() : "",
+  };
+}
+
+function sanitizeShop(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const name = String(raw.name || "").trim();
+  if (!name) return null;
+  const tag = raw.tag === "天猫" ? "天猫" : "淘宝";
+  const products = Array.isArray(raw.products)
+    ? raw.products.map(sanitizeProduct).filter(Boolean)
+    : [];
+  return {
+    id: String(raw.id || `shop-${Date.now()}-${Math.random().toString(16).slice(2, 7)}`),
+    name,
+    tag,
+    payeeFull: String(raw.payeeFull || name).trim() || name,
+    products,
+  };
+}
+
+function createSampleShops() {
+  return [
+    {
+      id: "shop-tmall-market",
+      name: "天猫超市",
+      tag: "天猫",
+      payeeFull: "浙江天猫技术有限公司（天猫超市）",
+      products: [
+        {
+          id: "prod-vinda",
+          title: "维达抽纸整箱24包 + 蓝月亮洗衣液组合装",
+          price: 119.9,
+          spec: "88VIP 95折日常囤货装",
+          image: "",
+        },
+      ],
+    },
+    {
+      id: "shop-apple-store",
+      name: "Apple Store 官方旗舰店",
+      tag: "天猫",
+      payeeFull: "苹果电脑贸易（上海）有限公司",
+      products: [
+        {
+          id: "prod-airpods",
+          title: "Apple AirPods Pro (第二代) USB-C 无线耳机",
+          price: 1899.0,
+          spec: "官方标配 · 支持花呗分期",
+          image: "",
+        },
+      ],
+    },
+  ]
+    .map(sanitizeShop)
+    .filter(Boolean);
+}
+
+function loadShops() {
+  try {
+    const raw = localStorage.getItem(STORAGE_SHOPS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.map(sanitizeShop).filter(Boolean);
+      }
+    }
+    if (!localStorage.getItem(STORAGE_SHOPS_SEEDED_KEY)) {
+      const seeded = createSampleShops();
+      localStorage.setItem(STORAGE_SHOPS_SEEDED_KEY, "1");
+      localStorage.setItem(STORAGE_SHOPS_KEY, JSON.stringify(seeded));
+      return seeded;
+    }
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+function saveShops() {
+  try {
+    localStorage.setItem(STORAGE_SHOPS_SEEDED_KEY, "1");
+    localStorage.setItem(STORAGE_SHOPS_KEY, JSON.stringify(shops));
+    return true;
+  } catch {
+    showToast("本地存储空间不足，请精简图片大小或使用图片链接");
+    return false;
+  }
+}
+
 function updateMonthOptions() {
   const prev = selectedMonth;
   const months = Array.from(
@@ -678,6 +819,8 @@ function openDetailDialog(billId) {
   detailAftersaleRowEl.classList.toggle("hidden", bill.status !== "success");
 
   const avatarColor = pickAvatarColor(bill.merchant);
+  const matchedShop = shops.find((s) => s.name === bill.merchant);
+  detailShopTagEl.textContent = matchedShop ? matchedShop.tag : "淘宝";
   detailMerchantEl.textContent = bill.merchant;
 
   detailThumbEl.style.background = `linear-gradient(135deg, ${avatarColor}, #1f2937)`;
@@ -783,7 +926,45 @@ function updateFormImagePreview(src) {
   }
 }
 
-function openBillDialog(bill = null) {
+function populateBillProductSelect() {
+  billShopProductSelect.innerHTML = "";
+  const defaultOpt = document.createElement("option");
+  defaultOpt.value = "";
+  defaultOpt.textContent = "手动填写或从店铺商品选择...";
+  billShopProductSelect.appendChild(defaultOpt);
+
+  shops.forEach((shop) => {
+    if (!shop.products.length) return;
+    const group = document.createElement("optgroup");
+    group.label = `${shop.tag} · ${shop.name}`;
+    shop.products.forEach((prod) => {
+      const opt = document.createElement("option");
+      opt.value = `${shop.id}::${prod.id}`;
+      opt.textContent = `${prod.title} (${formatMoney(prod.price)})`;
+      group.appendChild(opt);
+    });
+    billShopProductSelect.appendChild(group);
+  });
+}
+
+function applyShopProductToBillForm(shop, prod) {
+  billMerchantInput.value = shop.name;
+  billTitleInput.value = prod.title;
+  billAmountInput.value = String(prod.price);
+  billOriginalInput.value = String(prod.price);
+  billPayeeFullInput.value = shop.payeeFull || shop.name;
+  if (prod.spec) billNoteInput.value = prod.spec;
+  pendingFormImage = prod.image || "";
+  billImageUrlInput.value =
+    pendingFormImage && !pendingFormImage.startsWith("data:image/")
+      ? pendingFormImage
+      : "";
+  updateFormImagePreview(pendingFormImage);
+}
+
+function openBillDialog(bill = null, preset = null) {
+  populateBillProductSelect();
+  billShopProductSelect.value = "";
   if (bill) {
     dialogTitleEl.textContent = "编辑付款账单";
     billIdInput.value = bill.id;
@@ -816,12 +997,280 @@ function openBillDialog(bill = null) {
     billStatusInput.value = "success";
     billMethodInput.value = "花呗";
     billTimeInput.value = toDatetimeLocalValue();
+    if (preset && preset.shop && preset.product) {
+      billShopProductSelect.value = `${preset.shop.id}::${preset.product.id}`;
+      applyShopProductToBillForm(preset.shop, preset.product);
+    }
   }
 
   if (typeof billDialogEl.showModal === "function") {
     billDialogEl.showModal();
   } else {
     billDialogEl.setAttribute("open", "");
+  }
+}
+
+function renderShopsList() {
+  shopsListEl.innerHTML = "";
+  shopsEmptyEl.classList.toggle("hidden", shops.length > 0);
+
+  shops.forEach((shop) => {
+    const card = document.createElement("section");
+    card.className = "card shop-card";
+
+    const head = document.createElement("div");
+    head.className = "shop-card-head";
+
+    const left = document.createElement("div");
+    const titleRow = document.createElement("div");
+    titleRow.className = "shop-card-title";
+
+    const tag = document.createElement("span");
+    tag.className = "tb-brand-tag";
+    tag.textContent = shop.tag;
+
+    const nameEl = document.createElement("h3");
+    nameEl.textContent = shop.name;
+
+    titleRow.appendChild(tag);
+    titleRow.appendChild(nameEl);
+
+    const subEl = document.createElement("p");
+    subEl.className = "shop-card-sub";
+    subEl.textContent = `${shop.products.length} 件商品 · ${shop.payeeFull}`;
+
+    left.appendChild(titleRow);
+    left.appendChild(subEl);
+
+    const actions = document.createElement("div");
+    actions.className = "shop-card-actions";
+
+    const addProdBtn = document.createElement("button");
+    addProdBtn.type = "button";
+    addProdBtn.className = "mini-action-btn mini-action-orange";
+    addProdBtn.textContent = "+ 商品";
+    addProdBtn.addEventListener("click", () => openProductFormDialog(shop.id, null));
+
+    const editShopBtn = document.createElement("button");
+    editShopBtn.type = "button";
+    editShopBtn.className = "mini-action-btn";
+    editShopBtn.textContent = "编辑";
+    editShopBtn.addEventListener("click", () => openShopFormDialog(shop));
+
+    const delShopBtn = document.createElement("button");
+    delShopBtn.type = "button";
+    delShopBtn.className = "mini-action-btn mini-action-danger";
+    delShopBtn.textContent = "删除";
+    delShopBtn.addEventListener("click", () => {
+      if (!window.confirm(`确定删除店铺“${shop.name}”及其下全部商品吗？`)) return;
+      shops = shops.filter((s) => s.id !== shop.id);
+      saveShops();
+      renderShopsList();
+      populateBillProductSelect();
+      showToast("店铺已删除");
+    });
+
+    actions.appendChild(addProdBtn);
+    actions.appendChild(editShopBtn);
+    actions.appendChild(delShopBtn);
+
+    head.appendChild(left);
+    head.appendChild(actions);
+    card.appendChild(head);
+
+    const prodList = document.createElement("div");
+    prodList.className = "shop-products-list";
+
+    if (shop.products.length === 0) {
+      const emptyP = document.createElement("p");
+      emptyP.className = "shop-no-products";
+      emptyP.textContent = "暂无商品，点击右上角“+ 商品”添加";
+      prodList.appendChild(emptyP);
+    } else {
+      shop.products.forEach((prod) => {
+        const row = document.createElement("div");
+        row.className = "shop-product-row";
+
+        const thumb = document.createElement("div");
+        thumb.className = "shop-product-thumb";
+        const bg = pickAvatarColor(shop.name);
+        thumb.style.backgroundColor = bg;
+        if (prod.image) {
+          const img = document.createElement("img");
+          img.src = prod.image;
+          img.alt = prod.title;
+          img.onerror = () => {
+            thumb.textContent = prod.title.slice(0, 1);
+          };
+          thumb.appendChild(img);
+        } else {
+          thumb.textContent = prod.title.slice(0, 1);
+        }
+
+        const info = document.createElement("div");
+        info.className = "shop-product-info";
+
+        const titleP = document.createElement("p");
+        titleP.className = "shop-product-title";
+        titleP.textContent = prod.title;
+
+        const metaP = document.createElement("p");
+        metaP.className = "shop-product-meta";
+        const priceSpan = document.createElement("span");
+        priceSpan.className = "shop-product-price";
+        priceSpan.textContent = formatMoney(prod.price);
+        metaP.appendChild(priceSpan);
+        if (prod.spec) {
+          metaP.appendChild(document.createTextNode(prod.spec));
+        }
+
+        info.appendChild(titleP);
+        info.appendChild(metaP);
+
+        const rowActions = document.createElement("div");
+        rowActions.className = "shop-product-actions";
+
+        const billBtn = document.createElement("button");
+        billBtn.type = "button";
+        billBtn.className = "mini-action-btn mini-action-orange";
+        billBtn.textContent = "去记账";
+        billBtn.addEventListener("click", () => {
+          closeShopDialog();
+          openBillDialog(null, { shop, product: prod });
+        });
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "mini-action-btn";
+        editBtn.textContent = "编辑";
+        editBtn.addEventListener("click", () => openProductFormDialog(shop.id, prod));
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "mini-action-btn mini-action-danger";
+        delBtn.textContent = "删";
+        delBtn.addEventListener("click", () => {
+          if (!window.confirm(`确定删除商品“${prod.title}”吗？`)) return;
+          shop.products = shop.products.filter((p) => p.id !== prod.id);
+          saveShops();
+          renderShopsList();
+          populateBillProductSelect();
+          showToast("商品已删除");
+        });
+
+        rowActions.appendChild(billBtn);
+        rowActions.appendChild(editBtn);
+        rowActions.appendChild(delBtn);
+
+        row.appendChild(thumb);
+        row.appendChild(info);
+        row.appendChild(rowActions);
+        prodList.appendChild(row);
+      });
+    }
+
+    card.appendChild(prodList);
+    shopsListEl.appendChild(card);
+  });
+}
+
+function openShopDialog() {
+  renderShopsList();
+  if (typeof shopDialogEl.showModal === "function") {
+    shopDialogEl.showModal();
+  } else {
+    shopDialogEl.setAttribute("open", "");
+  }
+}
+
+function closeShopDialog() {
+  if (typeof shopDialogEl.close === "function" && shopDialogEl.open) {
+    shopDialogEl.close();
+  } else {
+    shopDialogEl.removeAttribute("open");
+  }
+}
+
+function openShopFormDialog(shop = null) {
+  if (shop) {
+    shopFormTitleEl.textContent = "编辑店铺";
+    shopIdInput.value = shop.id;
+    shopNameInput.value = shop.name;
+    shopTagInput.value = shop.tag;
+    shopPayeeInput.value = shop.payeeFull;
+  } else {
+    shopFormTitleEl.textContent = "新增店铺";
+    shopIdInput.value = "";
+    shopFormEl.reset();
+    shopTagInput.value = "淘宝";
+  }
+  if (typeof shopFormDialogEl.showModal === "function") {
+    shopFormDialogEl.showModal();
+  } else {
+    shopFormDialogEl.setAttribute("open", "");
+  }
+}
+
+function closeShopFormDialog() {
+  if (typeof shopFormDialogEl.close === "function" && shopFormDialogEl.open) {
+    shopFormDialogEl.close();
+  } else {
+    shopFormDialogEl.removeAttribute("open");
+  }
+}
+
+function updateProductImagePreview(src) {
+  const safe = isSafeImageSrc(src) ? String(src).trim() : "";
+  if (safe) {
+    productImagePreviewImgEl.src = safe;
+    productImagePreviewImgEl.classList.remove("hidden");
+    productImageFallbackEl.classList.add("hidden");
+    productImagePreviewImgEl.onerror = () => {
+      productImagePreviewImgEl.classList.add("hidden");
+      productImageFallbackEl.classList.remove("hidden");
+    };
+  } else {
+    productImagePreviewImgEl.removeAttribute("src");
+    productImagePreviewImgEl.classList.add("hidden");
+    productImageFallbackEl.classList.remove("hidden");
+  }
+}
+
+function openProductFormDialog(shopId, product = null) {
+  productShopIdInput.value = shopId;
+  if (product) {
+    productFormTitleEl.textContent = "编辑店铺商品";
+    productIdInput.value = product.id;
+    productTitleInput.value = product.title;
+    productPriceInput.value = String(product.price);
+    productSpecInput.value = product.spec;
+    pendingProductImage = product.image || "";
+    productImageUrlInput.value =
+      pendingProductImage && !pendingProductImage.startsWith("data:image/")
+        ? pendingProductImage
+        : "";
+    updateProductImagePreview(pendingProductImage);
+  } else {
+    productFormTitleEl.textContent = "添加店铺商品";
+    productIdInput.value = "";
+    productFormEl.reset();
+    productShopIdInput.value = shopId;
+    pendingProductImage = "";
+    productImageUrlInput.value = "";
+    updateProductImagePreview("");
+  }
+  if (typeof productFormDialogEl.showModal === "function") {
+    productFormDialogEl.showModal();
+  } else {
+    productFormDialogEl.setAttribute("open", "");
+  }
+}
+
+function closeProductFormDialog() {
+  if (typeof productFormDialogEl.close === "function" && productFormDialogEl.open) {
+    productFormDialogEl.close();
+  } else {
+    productFormDialogEl.removeAttribute("open");
   }
 }
 
@@ -885,6 +1334,7 @@ function restoreSampleBills(confirmIfNotEmpty) {
 }
 
 function initEvents() {
+  openShopsBtn.addEventListener("click", openShopDialog);
   openAddBtn.addEventListener("click", () => openBillDialog(null));
   emptyAddBtn.addEventListener("click", () => openBillDialog(null));
   loadSampleBtn.addEventListener("click", () => restoreSampleBills(false));
@@ -912,7 +1362,6 @@ function initEvents() {
     const action = item.dataset.menuAction;
     closeMoreMenu();
     if (action === "edit") detailEditBtn.click();
-    else if (action === "image") detailThumbEl.click();
     else if (action === "copy") detailCopySummaryBtn.click();
     else if (action === "delete") detailDeleteBtn.click();
   });
@@ -946,30 +1395,129 @@ function initEvents() {
     openBillDialog(bill);
   });
 
-  detailThumbEl.addEventListener("click", () => {
-    if (activeDetailId) detailImageInput.click();
+  billShopProductSelect.addEventListener("change", () => {
+    const val = billShopProductSelect.value;
+    if (!val) return;
+    const [shopId, prodId] = val.split("::");
+    const shop = shops.find((s) => s.id === shopId);
+    const prod = shop && shop.products.find((p) => p.id === prodId);
+    if (shop && prod) {
+      applyShopProductToBillForm(shop, prod);
+    }
   });
 
-  detailImageInput.addEventListener("change", async () => {
-    const file = detailImageInput.files && detailImageInput.files[0];
-    detailImageInput.value = "";
-    if (!file || !activeDetailId) return;
-    const bill = bills.find((b) => b.id === activeDetailId);
-    if (!bill) return;
+  shopBackBtn.addEventListener("click", closeShopDialog);
+  openAddShopBtn.addEventListener("click", () => openShopFormDialog(null));
+  emptyAddShopBtn.addEventListener("click", () => openShopFormDialog(null));
+
+  closeShopFormBtn.addEventListener("click", closeShopFormDialog);
+  cancelShopFormBtn.addEventListener("click", closeShopFormDialog);
+  shopFormDialogEl.addEventListener("click", (event) => {
+    if (event.target === shopFormDialogEl) closeShopFormDialog();
+  });
+
+  shopFormEl.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const editingId = shopIdInput.value.trim();
+    const existing = editingId ? shops.find((s) => s.id === editingId) : null;
+    const candidate = sanitizeShop({
+      id: editingId || undefined,
+      name: shopNameInput.value,
+      tag: shopTagInput.value,
+      payeeFull: shopPayeeInput.value || shopNameInput.value,
+      products: existing ? existing.products : [],
+    });
+    if (!candidate) {
+      showToast("请填写店铺名称");
+      return;
+    }
+    const prevShops = shops;
+    if (existing) {
+      shops = shops.map((s) => (s.id === existing.id ? candidate : s));
+    } else {
+      shops.unshift(candidate);
+    }
+    if (!saveShops()) {
+      shops = prevShops;
+      return;
+    }
+    closeShopFormDialog();
+    renderShopsList();
+    populateBillProductSelect();
+    showToast(existing ? "店铺已更新" : "已添加新店铺");
+  });
+
+  closeProductFormBtn.addEventListener("click", closeProductFormDialog);
+  cancelProductFormBtn.addEventListener("click", closeProductFormDialog);
+  productFormDialogEl.addEventListener("click", (event) => {
+    if (event.target === productFormDialogEl) closeProductFormDialog();
+  });
+
+  productChooseImageBtn.addEventListener("click", () => {
+    productImageFileInput.click();
+  });
+
+  productImageFileInput.addEventListener("change", async () => {
+    const file = productImageFileInput.files && productImageFileInput.files[0];
+    productImageFileInput.value = "";
+    if (!file) return;
     try {
       const compressed = await compressImageFile(file);
-      const prevImage = bill.itemImage;
-      bill.itemImage = compressed;
-      if (!saveBills()) {
-        bill.itemImage = prevImage;
-        return;
-      }
-      renderBills();
-      openDetailDialog(bill.id);
-      showToast("商品图片已更新");
+      pendingProductImage = compressed;
+      productImageUrlInput.value = "";
+      updateProductImagePreview(pendingProductImage);
+      showToast("已选择商品图片");
     } catch (err) {
       showToast(err && err.message ? err.message : "图片处理失败");
     }
+  });
+
+  productClearImageBtn.addEventListener("click", () => {
+    pendingProductImage = "";
+    productImageUrlInput.value = "";
+    updateProductImagePreview("");
+  });
+
+  productImageUrlInput.addEventListener("input", () => {
+    const val = productImageUrlInput.value.trim();
+    pendingProductImage = val;
+    updateProductImagePreview(val);
+  });
+
+  productFormEl.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const shopId = productShopIdInput.value.trim();
+    const prodId = productIdInput.value.trim();
+    const shop = shops.find((s) => s.id === shopId);
+    if (!shop) return;
+
+    const candidate = sanitizeProduct({
+      id: prodId || undefined,
+      title: productTitleInput.value,
+      price: productPriceInput.value,
+      spec: productSpecInput.value,
+      image: pendingProductImage,
+    });
+    if (!candidate) {
+      showToast("请填写商品名称与有效价格");
+      return;
+    }
+
+    const prevProducts = shop.products;
+    if (prodId) {
+      shop.products = shop.products.map((p) => (p.id === prodId ? candidate : p));
+    } else {
+      shop.products = [candidate, ...shop.products];
+    }
+
+    if (!saveShops()) {
+      shop.products = prevProducts;
+      return;
+    }
+    closeProductFormDialog();
+    renderShopsList();
+    populateBillProductSelect();
+    showToast(prodId ? "商品已更新" : "已添加店铺商品");
   });
 
   billChooseImageBtn.addEventListener("click", () => {
@@ -1129,13 +1677,13 @@ function initEvents() {
   });
 
   exportJsonBtn.addEventListener("click", () => {
-    const payload = JSON.stringify(bills, null, 2);
+    const payload = JSON.stringify({ version: 2, bills, shops }, null, 2);
     downloadFile(
       `taobao-bills-${toDatetimeLocalValue().slice(0, 10)}.json`,
       payload,
       "application/json"
     );
-    showToast("已导出 JSON 备份");
+    showToast("已导出账单与店铺备份");
   });
 
   importJsonBtn.addEventListener("click", () => {
@@ -1149,13 +1697,29 @@ function initEvents() {
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
-      if (!Array.isArray(parsed)) throw new Error("invalid");
-      const valid = parsed.map(sanitizeBill).filter(Boolean);
-      if (valid.length === 0 && parsed.length > 0) throw new Error("invalid");
-      bills = valid;
-      saveBills();
-      renderBills();
-      showToast(`已导入 ${valid.length} 笔账单`);
+      if (Array.isArray(parsed)) {
+        const valid = parsed.map(sanitizeBill).filter(Boolean);
+        if (valid.length === 0 && parsed.length > 0) throw new Error("invalid");
+        bills = valid;
+        saveBills();
+        renderBills();
+        showToast(`已导入 ${valid.length} 笔账单`);
+        return;
+      }
+      if (parsed && typeof parsed === "object" && Array.isArray(parsed.bills)) {
+        const validBills = parsed.bills.map(sanitizeBill).filter(Boolean);
+        bills = validBills;
+        saveBills();
+        if (Array.isArray(parsed.shops)) {
+          shops = parsed.shops.map(sanitizeShop).filter(Boolean);
+          saveShops();
+          populateBillProductSelect();
+        }
+        renderBills();
+        showToast(`已导入 ${validBills.length} 笔账单`);
+        return;
+      }
+      throw new Error("invalid");
     } catch {
       showToast("导入失败：JSON 格式无效");
     }
@@ -1244,6 +1808,8 @@ window
   .addEventListener("change", updateEnvironmentBadges);
 
 bills = loadBills();
+shops = loadShops();
+populateBillProductSelect();
 initEvents();
 initInstallPrompt();
 renderBills();

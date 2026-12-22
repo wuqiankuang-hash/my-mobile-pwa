@@ -60,6 +60,7 @@ const detailPageTitleEl = document.getElementById("detail-page-title");
 const detailMoreBtn = document.getElementById("detail-more-btn");
 const detailMoreMenuEl = document.getElementById("detail-more-menu");
 const detailInvoiceRowEl = document.getElementById("detail-invoice-row");
+const detailShopAvatarEl = document.getElementById("detail-shop-avatar");
 const detailShopTagEl = document.getElementById("detail-shop-tag");
 const detailMerchantEl = document.getElementById("detail-merchant");
 const detailVisitShopEl = document.getElementById("detail-visit-shop");
@@ -147,6 +148,12 @@ const shopIdInput = document.getElementById("shop-id-input");
 const shopNameInput = document.getElementById("shop-name-input");
 const shopTagInput = document.getElementById("shop-tag-input");
 const shopPayeeInput = document.getElementById("shop-payee-input");
+const shopAvatarFallbackEl = document.getElementById("shop-avatar-fallback");
+const shopAvatarPreviewImgEl = document.getElementById("shop-avatar-preview-img");
+const shopChooseAvatarBtn = document.getElementById("shop-choose-avatar-btn");
+const shopClearAvatarBtn = document.getElementById("shop-clear-avatar-btn");
+const shopAvatarFileInput = document.getElementById("shop-avatar-file-input");
+const shopAvatarUrlInput = document.getElementById("shop-avatar-url-input");
 
 const productFormDialogEl = document.getElementById("product-form-dialog");
 const productFormTitleEl = document.getElementById("product-form-title");
@@ -172,6 +179,7 @@ let selectedMonth = "all";
 let searchQuery = "";
 let activeDetailId = null;
 let pendingFormImage = "";
+let pendingShopAvatar = "";
 let pendingProductImage = "";
 let detailInfoExpanded = true;
 let deferredPrompt = null;
@@ -348,6 +356,38 @@ function compressImageFile(file) {
   });
 }
 
+function renderThumbPlaceholder(el, label) {
+  el.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "tb-thumb-placeholder";
+  wrap.innerHTML =
+    '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>';
+  const span = document.createElement("span");
+  span.textContent = String(label || "商品").slice(0, 6);
+  wrap.appendChild(span);
+  el.appendChild(wrap);
+}
+
+function guessPresetImage(merchant, title) {
+  const hay = `${merchant || ""} ${title || ""}`.toLowerCase();
+  if (hay.includes("google") || hay.includes("ruby30")) {
+    return "./icons/product-google-play.svg";
+  }
+  if (hay.includes("礼品卡") || hay.includes("达不溜")) {
+    return "./icons/product-apple-card.svg";
+  }
+  if (hay.includes("维达") || hay.includes("洗衣液") || hay.includes("天猫超市")) {
+    return "./icons/product-tmall-daily.svg";
+  }
+  if (hay.includes("airpods")) {
+    return "./icons/product-airpods.svg";
+  }
+  if (hay.includes("摇粒绒") || hay.includes("优衣库")) {
+    return "./icons/product-uniqlo.svg";
+  }
+  return "";
+}
+
 function sanitizeBill(raw) {
   if (!raw || typeof raw !== "object") return null;
   const merchant = String(raw.merchant || "").trim();
@@ -447,7 +487,7 @@ function createSampleBills() {
       tradeTime: t3,
       orderNo: "2026121622001489321456",
       merchantOrderNo: "TB4192837465012",
-      itemImage: "",
+      itemImage: "./icons/product-tmall-daily.svg",
       note: "88VIP 95折叠加消费券优惠",
     },
   ]
@@ -513,6 +553,7 @@ function sanitizeShop(raw) {
     id: String(raw.id || `shop-${Date.now()}-${Math.random().toString(16).slice(2, 7)}`),
     name,
     tag,
+    avatar: isSafeImageSrc(raw.avatar) ? String(raw.avatar).trim() : "",
     payeeFull: String(raw.payeeFull || name).trim() || name,
     products,
   };
@@ -524,6 +565,7 @@ function createSampleShops() {
       id: "shop-ruby30",
       name: "ruby30的小店",
       tag: "淘宝",
+      avatar: "",
       payeeFull: "ruby30的小店",
       products: [
         {
@@ -539,6 +581,7 @@ function createSampleShops() {
       id: "shop-dabliu-ios",
       name: "达不溜ios礼品卡",
       tag: "淘宝",
+      avatar: "",
       payeeFull: "达不溜ios礼品卡",
       products: [
         {
@@ -554,6 +597,7 @@ function createSampleShops() {
       id: "shop-tmall-market",
       name: "天猫超市",
       tag: "天猫",
+      avatar: "",
       payeeFull: "浙江天猫技术有限公司（天猫超市）",
       products: [
         {
@@ -561,13 +605,48 @@ function createSampleShops() {
           title: "维达抽纸整箱24包 + 蓝月亮洗衣液组合装",
           price: 119.9,
           spec: "88VIP 95折日常囤货装",
-          image: "",
+          image: "./icons/product-tmall-daily.svg",
         },
       ],
     },
   ]
     .map(sanitizeShop)
     .filter(Boolean);
+}
+
+function backfillImagesForLoadedData() {
+  let shopChanged = false;
+  shops.forEach((shop) => {
+    shop.products.forEach((prod) => {
+      if (!prod.image) {
+        const preset = guessPresetImage(shop.name, prod.title);
+        if (preset) {
+          prod.image = preset;
+          shopChanged = true;
+        }
+      }
+    });
+  });
+  if (shopChanged) saveShops();
+
+  let billChanged = false;
+  bills.forEach((bill) => {
+    if (!bill.itemImage) {
+      const shop = shops.find((s) => s.name === bill.merchant);
+      const exactProd =
+        shop && shop.products.find((p) => p.title === bill.title && p.image);
+      const firstProd = shop && shop.products.find((p) => p.image);
+      const matched =
+        (exactProd && exactProd.image) ||
+        (firstProd && firstProd.image) ||
+        guessPresetImage(bill.merchant, bill.title);
+      if (matched) {
+        bill.itemImage = matched;
+        billChanged = true;
+      }
+    }
+  });
+  if (billChanged) saveBills();
 }
 
 function ensurePresetShops(currentShops) {
@@ -748,9 +827,19 @@ function renderBills() {
     const shopLeft = document.createElement("div");
     shopLeft.className = "tb-shop-left";
 
+    if (matchedShop && matchedShop.avatar) {
+      const shopAvatarImg = document.createElement("img");
+      shopAvatarImg.className = "tb-shop-avatar";
+      shopAvatarImg.src = matchedShop.avatar;
+      shopAvatarImg.alt = bill.merchant;
+      shopAvatarImg.onerror = () => shopAvatarImg.remove();
+      shopLeft.appendChild(shopAvatarImg);
+    }
+
+    const shopTagValue = matchedShop ? matchedShop.tag : "淘宝";
     const brandTag = document.createElement("span");
-    brandTag.className = "tb-brand-tag";
-    brandTag.textContent = matchedShop ? matchedShop.tag : "淘宝";
+    brandTag.className = `tb-brand-tag${shopTagValue === "天猫" ? " is-tmall" : ""}`;
+    brandTag.textContent = shopTagValue;
 
     const merchantEl = document.createElement("span");
     merchantEl.className = "tb-shop-name";
@@ -778,18 +867,16 @@ function renderBills() {
 
     const thumb = document.createElement("div");
     thumb.className = "tb-order-thumb";
-    const avatarBg = pickAvatarColor(bill.merchant);
-    thumb.style.background = `linear-gradient(135deg, ${avatarBg}, #1f2937)`;
     if (bill.itemImage) {
       const thumbImg = document.createElement("img");
       thumbImg.src = bill.itemImage;
       thumbImg.alt = bill.title;
       thumbImg.onerror = () => {
-        thumb.textContent = bill.merchant.slice(0, 1);
+        renderThumbPlaceholder(thumb, bill.merchant);
       };
       thumb.appendChild(thumbImg);
     } else {
-      thumb.textContent = bill.merchant.slice(0, 1);
+      renderThumbPlaceholder(thumb, bill.merchant);
     }
 
     const itemInfo = document.createElement("div");
@@ -941,13 +1028,21 @@ function openDetailDialog(billId) {
   detailVisitShopEl.classList.toggle("hidden", bill.status !== "success");
   detailAftersaleRowEl.classList.toggle("hidden", bill.status !== "success");
 
-  const avatarColor = pickAvatarColor(bill.merchant);
   const matchedShop = shops.find((s) => s.name === bill.merchant);
-  detailShopTagEl.textContent = matchedShop ? matchedShop.tag : "淘宝";
+  const detailTagValue = matchedShop ? matchedShop.tag : "淘宝";
+  detailShopTagEl.textContent = detailTagValue;
+  detailShopTagEl.className = `tb-brand-tag${detailTagValue === "天猫" ? " is-tmall" : ""}`;
+  if (matchedShop && matchedShop.avatar) {
+    detailShopAvatarEl.src = matchedShop.avatar;
+    detailShopAvatarEl.classList.remove("hidden");
+    detailShopAvatarEl.onerror = () => detailShopAvatarEl.classList.add("hidden");
+  } else {
+    detailShopAvatarEl.removeAttribute("src");
+    detailShopAvatarEl.classList.add("hidden");
+  }
   detailMerchantEl.textContent = bill.merchant;
 
-  detailThumbEl.style.background = `linear-gradient(135deg, ${avatarColor}, #1f2937)`;
-  detailThumbFallbackEl.textContent = bill.merchant.slice(0, 1);
+  detailThumbFallbackEl.textContent = bill.merchant.slice(0, 4);
   if (bill.itemImage) {
     detailThumbImgEl.src = bill.itemImage;
     detailThumbImgEl.classList.remove("hidden");
@@ -1148,8 +1243,17 @@ function renderShopsList() {
     const titleRow = document.createElement("div");
     titleRow.className = "shop-card-title";
 
+    if (shop.avatar) {
+      const avImg = document.createElement("img");
+      avImg.className = "tb-shop-avatar";
+      avImg.src = shop.avatar;
+      avImg.alt = shop.name;
+      avImg.onerror = () => avImg.remove();
+      titleRow.appendChild(avImg);
+    }
+
     const tag = document.createElement("span");
-    tag.className = "tb-brand-tag";
+    tag.className = `tb-brand-tag${shop.tag === "天猫" ? " is-tmall" : ""}`;
     tag.textContent = shop.tag;
 
     const nameEl = document.createElement("h3");
@@ -1216,18 +1320,16 @@ function renderShopsList() {
 
         const thumb = document.createElement("div");
         thumb.className = "shop-product-thumb";
-        const bg = pickAvatarColor(shop.name);
-        thumb.style.backgroundColor = bg;
         if (prod.image) {
           const img = document.createElement("img");
           img.src = prod.image;
           img.alt = prod.title;
           img.onerror = () => {
-            thumb.textContent = prod.title.slice(0, 1);
+            renderThumbPlaceholder(thumb, prod.title);
           };
           thumb.appendChild(img);
         } else {
-          thumb.textContent = prod.title.slice(0, 1);
+          renderThumbPlaceholder(thumb, prod.title);
         }
 
         const info = document.createElement("div");
@@ -1314,6 +1416,23 @@ function closeShopDialog() {
   }
 }
 
+function updateShopAvatarPreview(src) {
+  const safe = isSafeImageSrc(src) ? String(src).trim() : "";
+  if (safe) {
+    shopAvatarPreviewImgEl.src = safe;
+    shopAvatarPreviewImgEl.classList.remove("hidden");
+    shopAvatarFallbackEl.classList.add("hidden");
+    shopAvatarPreviewImgEl.onerror = () => {
+      shopAvatarPreviewImgEl.classList.add("hidden");
+      shopAvatarFallbackEl.classList.remove("hidden");
+    };
+  } else {
+    shopAvatarPreviewImgEl.removeAttribute("src");
+    shopAvatarPreviewImgEl.classList.add("hidden");
+    shopAvatarFallbackEl.classList.remove("hidden");
+  }
+}
+
 function openShopFormDialog(shop = null) {
   if (shop) {
     shopFormTitleEl.textContent = "编辑店铺";
@@ -1321,11 +1440,20 @@ function openShopFormDialog(shop = null) {
     shopNameInput.value = shop.name;
     shopTagInput.value = shop.tag;
     shopPayeeInput.value = shop.payeeFull;
+    pendingShopAvatar = shop.avatar || "";
+    shopAvatarUrlInput.value =
+      pendingShopAvatar && !pendingShopAvatar.startsWith("data:image/")
+        ? pendingShopAvatar
+        : "";
+    updateShopAvatarPreview(pendingShopAvatar);
   } else {
     shopFormTitleEl.textContent = "新增店铺";
     shopIdInput.value = "";
     shopFormEl.reset();
     shopTagInput.value = "淘宝";
+    pendingShopAvatar = "";
+    shopAvatarUrlInput.value = "";
+    updateShopAvatarPreview("");
   }
   if (typeof shopFormDialogEl.showModal === "function") {
     shopFormDialogEl.showModal();
@@ -1539,6 +1667,37 @@ function initEvents() {
     if (event.target === shopFormDialogEl) closeShopFormDialog();
   });
 
+  shopChooseAvatarBtn.addEventListener("click", () => {
+    shopAvatarFileInput.click();
+  });
+
+  shopAvatarFileInput.addEventListener("change", async () => {
+    const file = shopAvatarFileInput.files && shopAvatarFileInput.files[0];
+    shopAvatarFileInput.value = "";
+    if (!file) return;
+    try {
+      const compressed = await compressImageFile(file);
+      pendingShopAvatar = compressed;
+      shopAvatarUrlInput.value = "";
+      updateShopAvatarPreview(pendingShopAvatar);
+      showToast("已选择店铺头像");
+    } catch (err) {
+      showToast(err && err.message ? err.message : "图片处理失败");
+    }
+  });
+
+  shopClearAvatarBtn.addEventListener("click", () => {
+    pendingShopAvatar = "";
+    shopAvatarUrlInput.value = "";
+    updateShopAvatarPreview("");
+  });
+
+  shopAvatarUrlInput.addEventListener("input", () => {
+    const val = shopAvatarUrlInput.value.trim();
+    pendingShopAvatar = val;
+    updateShopAvatarPreview(val);
+  });
+
   shopFormEl.addEventListener("submit", (event) => {
     event.preventDefault();
     const editingId = shopIdInput.value.trim();
@@ -1547,6 +1706,7 @@ function initEvents() {
       id: editingId || undefined,
       name: shopNameInput.value,
       tag: shopTagInput.value,
+      avatar: pendingShopAvatar,
       payeeFull: shopPayeeInput.value || shopNameInput.value,
       products: existing ? existing.products : [],
     });
@@ -1567,6 +1727,7 @@ function initEvents() {
     closeShopFormDialog();
     renderShopsList();
     populateBillProductSelect();
+    renderBills();
     showToast(existing ? "店铺已更新" : "已添加新店铺");
   });
 
@@ -1932,6 +2093,7 @@ window
 
 bills = loadBills();
 shops = loadShops();
+backfillImagesForLoadedData();
 populateBillProductSelect();
 initEvents();
 initInstallPrompt();

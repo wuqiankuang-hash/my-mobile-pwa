@@ -218,6 +218,7 @@
           <section class="tb-block-card tb-goods-card">
             <div class="tb-shop-row">
               <div class="tb-shop-left">
+                <img id="detail-shop-avatar" class="tb-shop-avatar hidden" alt="店铺头像" />
                 <span id="detail-shop-tag" class="tb-brand-tag">淘宝</span>
                 <span id="detail-merchant" class="tb-shop-name">商户名称</span>
                 <span class="tb-arrow" aria-hidden="true">›</span>
@@ -677,6 +678,38 @@
                 placeholder="默认同店铺名称"
               />
             </label>
+          </div>
+
+          <div class="field">
+            <span>店铺头像 (选填)</span>
+            <div class="image-picker-row">
+              <div id="shop-avatar-preview" class="image-preview-box">
+                <span id="shop-avatar-fallback">店</span>
+                <img id="shop-avatar-preview-img" class="hidden" alt="店铺头像预览" />
+              </div>
+              <div class="image-picker-controls">
+                <div class="image-picker-btns">
+                  <button id="shop-choose-avatar-btn" class="ghost-btn btn-sm" type="button">
+                    选择头像
+                  </button>
+                  <button id="shop-clear-avatar-btn" class="ghost-btn btn-sm" type="button">
+                    恢复默认
+                  </button>
+                </div>
+                <input
+                  id="shop-avatar-file-input"
+                  type="file"
+                  accept="image/*"
+                  class="hidden"
+                />
+                <input
+                  id="shop-avatar-url-input"
+                  type="url"
+                  maxlength="500"
+                  placeholder="或粘贴头像链接 https://..."
+                />
+              </div>
+            </div>
           </div>
         </div>
 

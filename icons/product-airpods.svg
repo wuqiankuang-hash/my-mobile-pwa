@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
+  <rect width="180" height="180" rx="16" fill="#ffffff"/>
+  <rect x="46" y="38" width="88" height="74" rx="22" fill="#f8fafc" stroke="#cbd5e1" stroke-width="3"/>
+  <line x1="46" y1="64" x2="134" y2="64" stroke="#e2e8f0" stroke-width="2.5"/>
+  <rect x="76" y="60" width="28" height="4" rx="2" fill="#94a3b8"/>
+  <circle cx="90" cy="82" r="3" fill="#22c55e"/>
+  <text x="90" y="140" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="700" fill="#111827">AirPods Pro</text>
+  <text x="90" y="160" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="500" fill="#64748b">USB-C 官方正品</text>
+</svg>

@@ -52,34 +52,51 @@ const toastEl = document.getElementById("toast");
 // 详情视图元素
 const detailDialogEl = document.getElementById("detail-dialog");
 const detailBackBtn = document.getElementById("detail-back-btn");
-const detailServiceBtn = document.getElementById("detail-service-btn");
-const detailEditBtn = document.getElementById("detail-edit-btn");
-const detailStatusTitleEl = document.getElementById("detail-status-title");
-const detailStatusSubEl = document.getElementById("detail-status-sub");
-const detailAvatarEl = document.getElementById("detail-avatar");
+const detailPageTitleEl = document.getElementById("detail-page-title");
+const detailMoreBtn = document.getElementById("detail-more-btn");
+const detailMoreMenuEl = document.getElementById("detail-more-menu");
+const detailInvoiceRowEl = document.getElementById("detail-invoice-row");
 const detailMerchantEl = document.getElementById("detail-merchant");
+const detailVisitShopEl = document.getElementById("detail-visit-shop");
 const detailThumbEl = document.getElementById("detail-thumb");
 const detailThumbFallbackEl = document.getElementById("detail-thumb-fallback");
 const detailThumbImgEl = document.getElementById("detail-thumb-img");
 const detailImageInput = document.getElementById("detail-image-input");
 const detailItemTitleEl = document.getElementById("detail-item-title");
 const detailItemSubEl = document.getElementById("detail-item-sub");
+const detailReturnTagEl = document.getElementById("detail-return-tag");
+const detailInlineActualEl = document.getElementById("detail-inline-actual");
 const detailUnitPriceEl = document.getElementById("detail-unit-price");
+const detailAftersaleRowEl = document.getElementById("detail-aftersale-row");
+const detailAftersaleBtn = document.getElementById("detail-aftersale-btn");
 const detailOriginalPriceEl = document.getElementById("detail-original-price");
+const detailDiscountRowEl = document.getElementById("detail-discount-row");
 const detailDiscountEl = document.getElementById("detail-discount");
+const detailShippingRowEl = document.getElementById("detail-shipping-row");
 const detailShippingEl = document.getElementById("detail-shipping");
+const detailPayLabelEl = document.getElementById("detail-pay-label");
+const detailSavedTagEl = document.getElementById("detail-saved-tag");
 const detailActualPayEl = document.getElementById("detail-actual-pay");
+const detailPriceDetailBtn = document.getElementById("detail-price-detail-btn");
+const detailPayBadgeEl = document.getElementById("detail-pay-badge");
 const detailPaymentMethodEl = document.getElementById("detail-payment-method");
-const detailPayeeFullEl = document.getElementById("detail-payee-full");
-const detailTimeEl = document.getElementById("detail-time");
+const detailInfoToggleBtn = document.getElementById("detail-info-toggle");
+const detailInfoCountEl = document.getElementById("detail-info-count");
+const detailInfoExtraEl = document.getElementById("detail-info-extra");
 const detailOrderNoEl = document.getElementById("detail-order-no");
 const detailMerchantNoEl = document.getElementById("detail-merchant-no");
+const detailTimeEl = document.getElementById("detail-time");
+const detailNoteRowEl = document.getElementById("detail-note-row");
 const detailNoteEl = document.getElementById("detail-note");
 const copyOrderBtn = document.getElementById("copy-order-btn");
 const copyMerchantNoBtn = document.getElementById("copy-merchant-no-btn");
-const detailStatusActionBtn = document.getElementById("detail-status-action-btn");
-const detailCopySummaryBtn = document.getElementById("detail-copy-summary-btn");
+const detailServiceBtn = document.getElementById("detail-service-btn");
+const detailEditBtn = document.getElementById("detail-edit-btn");
+const detailPendingTotalEl = document.getElementById("detail-pending-total");
+const detailFooterTotalEl = document.getElementById("detail-footer-total");
 const detailDeleteBtn = document.getElementById("detail-delete-btn");
+const detailCopySummaryBtn = document.getElementById("detail-copy-summary-btn");
+const detailStatusActionBtn = document.getElementById("detail-status-action-btn");
 
 // 表单弹窗元素
 const billDialogEl = document.getElementById("bill-dialog");
@@ -114,6 +131,7 @@ let selectedMonth = "all";
 let searchQuery = "";
 let activeDetailId = null;
 let pendingFormImage = "";
+let detailInfoExpanded = true;
 let deferredPrompt = null;
 let toastTimer = null;
 
@@ -623,25 +641,43 @@ function renderBills() {
   });
 }
 
+function closeMoreMenu() {
+  detailMoreMenuEl.classList.add("hidden");
+  detailMoreBtn.setAttribute("aria-expanded", "false");
+}
+
+function updatePayBadge(method) {
+  const text = String(method || "");
+  detailPayBadgeEl.className = "tb-pay-badge";
+  if (text.includes("微信")) {
+    detailPayBadgeEl.classList.add("is-wechat");
+    detailPayBadgeEl.textContent = "微";
+  } else if (text.includes("卡")) {
+    detailPayBadgeEl.classList.add("is-card");
+    detailPayBadgeEl.textContent = "卡";
+  } else {
+    detailPayBadgeEl.textContent = "支";
+  }
+}
+
+function syncInfoCollapseUI(itemCount) {
+  detailInfoExtraEl.classList.toggle("hidden", !detailInfoExpanded);
+  detailInfoCountEl.textContent = `共${itemCount}项 ${detailInfoExpanded ? "∧" : "∨"}`;
+}
+
 function openDetailDialog(billId) {
   const bill = bills.find((item) => item.id === billId);
   if (!bill) return;
   activeDetailId = bill.id;
+  closeMoreMenu();
+
+  const statusMeta = STATUS_META[bill.status] || STATUS_META.success;
+  detailPageTitleEl.textContent = statusMeta.label;
+  detailInvoiceRowEl.classList.toggle("hidden", bill.status !== "success");
+  detailVisitShopEl.classList.toggle("hidden", bill.status !== "success");
+  detailAftersaleRowEl.classList.toggle("hidden", bill.status !== "success");
 
   const avatarColor = pickAvatarColor(bill.merchant);
-  if (bill.status === "pending") {
-    detailStatusTitleEl.textContent = "等待买家付款";
-    detailStatusSubEl.textContent = `待付金额 ${formatMoney(bill.amount)} · 请及时完成付款`;
-  } else if (bill.status === "refunded") {
-    detailStatusTitleEl.textContent = "退款成功";
-    detailStatusSubEl.textContent = `已退回 ${formatMoney(bill.amount)} 至 ${bill.paymentMethod}`;
-  } else {
-    detailStatusTitleEl.textContent = "交易成功";
-    detailStatusSubEl.textContent = `实付金额 ${formatMoney(bill.amount)}`;
-  }
-
-  detailAvatarEl.style.backgroundColor = avatarColor;
-  detailAvatarEl.textContent = bill.merchant.slice(0, 1);
   detailMerchantEl.textContent = bill.merchant;
 
   detailThumbEl.style.background = `linear-gradient(135deg, ${avatarColor}, #1f2937)`;
@@ -659,29 +695,55 @@ function openDetailDialog(billId) {
     detailThumbImgEl.classList.add("hidden");
     detailThumbFallbackEl.classList.remove("hidden");
   }
+
   detailItemTitleEl.textContent = bill.title;
   detailItemSubEl.textContent = bill.note || bill.paymentMethod;
+  detailItemSubEl.classList.toggle("hidden", !detailItemSubEl.textContent);
+  detailReturnTagEl.textContent =
+    bill.status === "refunded" ? "已退货退款 ›" : "7天无理由退货 ›";
+  detailInlineActualEl.textContent = formatMoney(bill.amount);
   detailUnitPriceEl.textContent = formatMoney(bill.originalPrice);
 
   detailOriginalPriceEl.textContent = formatMoney(bill.originalPrice);
-  detailShippingEl.textContent =
-    bill.shipping > 0 ? formatMoney(bill.shipping) : "¥0.00";
-  detailDiscountEl.textContent =
-    bill.discount > 0 ? `-${formatMoney(bill.discount)}` : "¥0.00";
+  detailDiscountRowEl.classList.toggle("hidden", !(bill.discount > 0));
+  detailDiscountEl.textContent = `-${formatMoney(bill.discount)} ›`;
+  detailShippingRowEl.classList.toggle("hidden", !(bill.shipping > 0));
+  detailShippingEl.textContent = formatMoney(bill.shipping);
+
+  detailPayLabelEl.textContent = bill.status === "pending" ? "需付款" : "实付款";
+  detailSavedTagEl.classList.toggle("hidden", !(bill.discount > 0));
+  detailSavedTagEl.textContent = `共减${formatMoney(bill.discount)}`;
   detailActualPayEl.textContent = formatMoney(bill.amount);
+
+  updatePayBadge(bill.paymentMethod);
+  detailPaymentMethodEl.textContent = bill.paymentMethod;
 
   detailOrderNoEl.textContent = bill.orderNo;
   detailMerchantNoEl.textContent = bill.merchantOrderNo;
-  detailPaymentMethodEl.textContent = bill.paymentMethod;
-  detailPayeeFullEl.textContent = bill.payeeFull;
   detailTimeEl.textContent = formatTradeTime(bill.tradeTime);
-  detailNoteEl.textContent = bill.note || "无";
+  const hasNote = Boolean(bill.note);
+  detailNoteRowEl.classList.toggle("hidden", !hasNote);
+  detailNoteEl.textContent = bill.note || "-";
+  syncInfoCollapseUI(hasNote ? 3 : 2);
 
   if (bill.status === "pending") {
-    detailStatusActionBtn.textContent = "确认付款";
+    detailPendingTotalEl.classList.remove("hidden");
+    detailFooterTotalEl.textContent = formatMoney(bill.amount);
+    detailCopySummaryBtn.classList.add("hidden");
+    detailDeleteBtn.classList.add("hidden");
+    detailStatusActionBtn.className = "tb-footer-orange";
+    detailStatusActionBtn.textContent = "继续付款";
   } else if (bill.status === "success") {
+    detailPendingTotalEl.classList.add("hidden");
+    detailDeleteBtn.classList.add("hidden");
+    detailCopySummaryBtn.classList.remove("hidden");
+    detailStatusActionBtn.className = "tb-footer-ghost";
     detailStatusActionBtn.textContent = "标记退款";
   } else {
+    detailPendingTotalEl.classList.add("hidden");
+    detailDeleteBtn.classList.remove("hidden");
+    detailCopySummaryBtn.classList.remove("hidden");
+    detailStatusActionBtn.className = "tb-footer-orange";
     detailStatusActionBtn.textContent = "恢复交易成功";
   }
 
@@ -696,6 +758,7 @@ function openDetailDialog(billId) {
 
 function closeDetailDialog() {
   activeDetailId = null;
+  closeMoreMenu();
   if (typeof detailDialogEl.close === "function" && detailDialogEl.open) {
     detailDialogEl.close();
   } else {
@@ -834,6 +897,46 @@ function initEvents() {
   });
 
   detailBackBtn.addEventListener("click", closeDetailDialog);
+  detailMoreBtn.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const isHidden = detailMoreMenuEl.classList.contains("hidden");
+    detailMoreMenuEl.classList.toggle("hidden", !isHidden);
+    detailMoreBtn.setAttribute("aria-expanded", String(isHidden));
+  });
+  detailDialogEl.addEventListener("click", (event) => {
+    if (!event.target.closest(".tb-more-wrap")) closeMoreMenu();
+  });
+  detailMoreMenuEl.addEventListener("click", (event) => {
+    const item = event.target.closest("[data-menu-action]");
+    if (!item) return;
+    const action = item.dataset.menuAction;
+    closeMoreMenu();
+    if (action === "edit") detailEditBtn.click();
+    else if (action === "image") detailThumbEl.click();
+    else if (action === "copy") detailCopySummaryBtn.click();
+    else if (action === "delete") detailDeleteBtn.click();
+  });
+
+  detailInvoiceRowEl.addEventListener("click", () => {
+    showToast("电子发票凭证已归档");
+  });
+  detailPriceDetailBtn.addEventListener("click", () => {
+    const bill = bills.find((b) => b.id === activeDetailId);
+    if (!bill) return;
+    showToast(
+      `总价 ${formatMoney(bill.originalPrice)}，优惠 ${formatMoney(
+        bill.discount
+      )}，实付 ${formatMoney(bill.amount)}`
+    );
+  });
+  detailInfoToggleBtn.addEventListener("click", () => {
+    detailInfoExpanded = !detailInfoExpanded;
+    const bill = bills.find((b) => b.id === activeDetailId);
+    syncInfoCollapseUI(bill && bill.note ? 3 : 2);
+  });
+  detailAftersaleBtn.addEventListener("click", () => {
+    detailStatusActionBtn.click();
+  });
   detailServiceBtn.addEventListener("click", () => {
     showToast("在线客服：可点击复制订单编号联系商家处理");
   });
@@ -907,7 +1010,7 @@ function initEvents() {
 
   copyMerchantNoBtn.addEventListener("click", () => {
     const bill = bills.find((b) => b.id === activeDetailId);
-    if (bill) copyText(bill.merchantOrderNo, "商户订单号");
+    if (bill) copyText(bill.merchantOrderNo, "支付宝交易号");
   });
 
   detailCopySummaryBtn.addEventListener("click", () => {

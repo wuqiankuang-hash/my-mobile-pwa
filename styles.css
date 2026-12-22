@@ -619,8 +619,18 @@ h3 {
   text-align: left;
 }
 
-.topbar-right {
-  text-align: right;
+.topbar-service-btn {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+  padding: 0;
 }
 
 .tb-status-banner {
@@ -840,18 +850,18 @@ h3 {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
-  padding: 10px 14px calc(env(safe-area-inset-bottom, 0px) + 12px);
+  gap: 6px;
+  padding: 10px 12px calc(env(safe-area-inset-bottom, 0px) + 12px);
   background: var(--surface);
   border-top: 1px solid var(--border);
 }
 
 .tb-footer-ghost,
 .tb-footer-orange {
-  height: 36px;
-  padding: 0 16px;
+  height: 34px;
+  padding: 0 12px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;

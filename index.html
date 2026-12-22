@@ -200,8 +200,29 @@
                 ‹ 返回
               </button>
               <h2 id="detail-page-title">订单详情</h2>
-              <button id="detail-edit-btn" class="topbar-link topbar-right" type="button">
-                编辑
+              <button
+                id="detail-service-btn"
+                class="topbar-service-btn"
+                type="button"
+                aria-label="客服"
+                title="客服"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4 13v-1a8 8 0 0 1 16 0v1" />
+                  <path d="M4 14a2 2 0 0 1 2-2h1v6H6a2 2 0 0 1-2-2v-2z" />
+                  <path d="M20 14a2 2 0 0 0-2-2h-1v6h1a2 2 0 0 0 2-2v-2z" />
+                  <path d="M18 18v1a3 3 0 0 1-3 3h-2" />
+                </svg>
               </button>
             </div>
             <div class="tb-status-banner">
@@ -295,6 +316,9 @@
         <footer class="detail-footer">
           <button id="detail-delete-btn" class="tb-footer-ghost danger-text" type="button">
             删除
+          </button>
+          <button id="detail-edit-btn" class="tb-footer-ghost" type="button">
+            编辑
           </button>
           <button id="detail-copy-summary-btn" class="tb-footer-ghost" type="button">
             复制订单

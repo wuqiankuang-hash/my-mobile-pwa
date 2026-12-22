@@ -52,6 +52,7 @@ const toastEl = document.getElementById("toast");
 // 详情视图元素
 const detailDialogEl = document.getElementById("detail-dialog");
 const detailBackBtn = document.getElementById("detail-back-btn");
+const detailServiceBtn = document.getElementById("detail-service-btn");
 const detailEditBtn = document.getElementById("detail-edit-btn");
 const detailStatusTitleEl = document.getElementById("detail-status-title");
 const detailStatusSubEl = document.getElementById("detail-status-sub");
@@ -714,6 +715,9 @@ function initEvents() {
   });
 
   detailBackBtn.addEventListener("click", closeDetailDialog);
+  detailServiceBtn.addEventListener("click", () => {
+    showToast("在线客服：可点击复制订单编号联系商家处理");
+  });
   detailEditBtn.addEventListener("click", () => {
     const bill = bills.find((b) => b.id === activeDetailId);
     if (!bill) return;

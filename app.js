@@ -3,6 +3,7 @@ const STORAGE_SEEDED_KEY = "taobao_payment_bills_seeded_v1";
 const STORAGE_SHOPS_KEY = "taobao_payment_shops_v1";
 const STORAGE_SHOPS_SEEDED_KEY = "taobao_payment_shops_seeded_v1";
 const STORAGE_RUBY30_MIGRATED_KEY = "taobao_shops_ruby30_added_v1";
+const STORAGE_RUBY30_ORDER_ADDED_KEY = "taobao_ruby30_order_added_v1";
 const STORAGE_THEME_KEY = "taobao_payment_theme_v1";
 
 const STATUS_META = {
@@ -575,6 +576,13 @@ function createSampleShops() {
           spec: "7天无理由退货",
           image: "./icons/product-google-play.svg",
         },
+        {
+          id: "prod-ruby30-giftcard",
+          title: "Google Play 礼品卡代充",
+          price: 680.0,
+          spec: "美区/港区代充 · 7天无理由退货",
+          image: "./icons/product-google-play.svg",
+        },
       ],
     },
     {
@@ -647,6 +655,83 @@ function backfillImagesForLoadedData() {
     }
   });
   if (billChanged) saveBills();
+}
+
+function ensureRuby30OrderAndProducts() {
+  if (localStorage.getItem(STORAGE_RUBY30_ORDER_ADDED_KEY)) {
+    return;
+  }
+
+  let rubyShop = shops.find((s) => s.name === "ruby30的小店");
+  let shopsChanged = false;
+  if (!rubyShop) {
+    rubyShop = sanitizeShop({
+      id: "shop-ruby30",
+      name: "ruby30的小店",
+      tag: "淘宝",
+      avatar: "",
+      payeeFull: "ruby30的小店",
+      products: [],
+    });
+    if (rubyShop) {
+      shops.unshift(rubyShop);
+      shopsChanged = true;
+    }
+  }
+
+  if (rubyShop) {
+    const requiredProducts = [
+      {
+        id: "prod-ruby30-giftcard",
+        title: "Google Play 礼品卡代充",
+        price: 680.0,
+        spec: "美区/港区代充 · 7天无理由退货",
+        image: "./icons/product-google-play.svg",
+      },
+      {
+        id: "prod-ruby30-google",
+        title: "GOOGLE （代）",
+        price: 1505.3,
+        spec: "7天无理由退货",
+        image: "./icons/product-google-play.svg",
+      },
+    ];
+    requiredProducts.forEach((reqProd) => {
+      if (!rubyShop.products.some((p) => p.title === reqProd.title)) {
+        const sanitized = sanitizeProduct(reqProd);
+        if (sanitized) {
+          rubyShop.products.unshift(sanitized);
+          shopsChanged = true;
+        }
+      }
+    });
+  }
+  if (shopsChanged) saveShops();
+
+  if (!bills.some((b) => b.merchant === "ruby30的小店")) {
+    const rubyOrder = sanitizeBill({
+      merchant: "ruby30的小店",
+      title: "GOOGLE （代）",
+      amount: 1505.3,
+      originalPrice: 1505.3,
+      discount: 0,
+      shipping: 0,
+      status: "pending",
+      paymentMethod: "支付宝",
+      payeeFull: "ruby30的小店",
+      tradeTime: toDatetimeLocalValue(new Date(Date.now() - 3600 * 1000)),
+      orderNo: "5127979033337100032",
+      merchantOrderNo: "2026122123001113831457333964",
+      itemImage: "./icons/product-google-play.svg",
+      note: "7天无理由退货",
+    });
+    if (rubyOrder) {
+      bills.unshift(rubyOrder);
+      saveBills();
+    }
+  }
+
+  localStorage.setItem(STORAGE_RUBY30_ORDER_ADDED_KEY, "1");
 }
 
 function ensurePresetShops(currentShops) {
@@ -2078,8 +2163,22 @@ function initInstallPrompt() {
 
 function registerServiceWorker() {
   if (!("serviceWorker" in navigator)) return;
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let reloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController || reloading) return;
+    reloading = true;
+    window.location.reload();
+  });
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
+    navigator.serviceWorker
+      .register("./sw.js")
+      .then((reg) => {
+        if (reg && typeof reg.update === "function") {
+          reg.update().catch(() => {});
+        }
+      })
+      .catch(() => {});
   });
 }
 
@@ -2093,6 +2192,7 @@ window
 
 bills = loadBills();
 shops = loadShops();
+ensureRuby30OrderAndProducts();
 backfillImagesForLoadedData();
 populateBillProductSelect();
 initEvents();

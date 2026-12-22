@@ -240,7 +240,23 @@
               </div>
 
               <div class="tb-item-row">
-                <div id="detail-thumb" class="tb-item-thumb" aria-hidden="true">淘</div>
+                <button
+                  id="detail-thumb"
+                  class="tb-item-thumb"
+                  type="button"
+                  aria-label="点击更换商品图片"
+                  title="点击更换商品图片"
+                >
+                  <span id="detail-thumb-fallback">淘</span>
+                  <img id="detail-thumb-img" class="hidden" alt="商品图片" />
+                  <span class="thumb-edit-tag">换图</span>
+                </button>
+                <input
+                  id="detail-image-input"
+                  type="file"
+                  accept="image/*"
+                  class="hidden"
+                />
                 <div class="tb-item-info">
                   <p id="detail-item-title" class="tb-item-title">商品说明</p>
                   <p id="detail-item-sub" class="tb-item-sku">规格 / 备注</p>
@@ -369,6 +385,38 @@
               placeholder="例如：维达抽纸整箱装、AirPods Pro"
             />
           </label>
+
+          <div class="field">
+            <span>商品图片 (选填)</span>
+            <div class="image-picker-row">
+              <div id="bill-image-preview" class="image-preview-box">
+                <span id="bill-image-fallback">图</span>
+                <img id="bill-image-preview-img" class="hidden" alt="商品图片预览" />
+              </div>
+              <div class="image-picker-controls">
+                <div class="image-picker-btns">
+                  <button id="bill-choose-image-btn" class="ghost-btn btn-sm" type="button">
+                    选择图片
+                  </button>
+                  <button id="bill-clear-image-btn" class="ghost-btn btn-sm" type="button">
+                    恢复默认
+                  </button>
+                </div>
+                <input
+                  id="bill-image-file-input"
+                  type="file"
+                  accept="image/*"
+                  class="hidden"
+                />
+                <input
+                  id="bill-image-url-input"
+                  type="url"
+                  maxlength="500"
+                  placeholder="或粘贴图片链接 https://..."
+                />
+              </div>
+            </div>
+          </div>
 
           <div class="field-row">
             <label class="field">

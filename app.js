@@ -59,6 +59,9 @@ const detailStatusSubEl = document.getElementById("detail-status-sub");
 const detailAvatarEl = document.getElementById("detail-avatar");
 const detailMerchantEl = document.getElementById("detail-merchant");
 const detailThumbEl = document.getElementById("detail-thumb");
+const detailThumbFallbackEl = document.getElementById("detail-thumb-fallback");
+const detailThumbImgEl = document.getElementById("detail-thumb-img");
+const detailImageInput = document.getElementById("detail-image-input");
 const detailItemTitleEl = document.getElementById("detail-item-title");
 const detailItemSubEl = document.getElementById("detail-item-sub");
 const detailUnitPriceEl = document.getElementById("detail-unit-price");
@@ -87,6 +90,12 @@ const cancelDialogBtn = document.getElementById("cancel-dialog-btn");
 const billIdInput = document.getElementById("bill-id-input");
 const billMerchantInput = document.getElementById("bill-merchant-input");
 const billTitleInput = document.getElementById("bill-title-input");
+const billImageFallbackEl = document.getElementById("bill-image-fallback");
+const billImagePreviewImgEl = document.getElementById("bill-image-preview-img");
+const billChooseImageBtn = document.getElementById("bill-choose-image-btn");
+const billClearImageBtn = document.getElementById("bill-clear-image-btn");
+const billImageFileInput = document.getElementById("bill-image-file-input");
+const billImageUrlInput = document.getElementById("bill-image-url-input");
 const billAmountInput = document.getElementById("bill-amount-input");
 const billStatusInput = document.getElementById("bill-status-input");
 const billOriginalInput = document.getElementById("bill-original-input");
@@ -104,6 +113,7 @@ let activeStatus = "all";
 let selectedMonth = "all";
 let searchQuery = "";
 let activeDetailId = null;
+let pendingFormImage = "";
 let deferredPrompt = null;
 let toastTimer = null;
 
@@ -228,6 +238,55 @@ function updateEnvironmentBadges() {
   }
 }
 
+function isSafeImageSrc(value) {
+  const src = String(value || "").trim();
+  if (!src) return false;
+  return (
+    src.startsWith("data:image/") ||
+    src.startsWith("https://") ||
+    src.startsWith("http://")
+  );
+}
+
+function compressImageFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type.startsWith("image/")) {
+      reject(new Error("请选择图片文件"));
+      return;
+    }
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const maxSide = 240;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          reject(new Error("浏览器不支持图片处理"));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+        resolve(dataUrl);
+      } catch (err) {
+        reject(err);
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("图片读取失败"));
+    };
+    img.src = objectUrl;
+  });
+}
+
 function sanitizeBill(raw) {
   if (!raw || typeof raw !== "object") return null;
   const merchant = String(raw.merchant || "").trim();
@@ -270,6 +329,7 @@ function sanitizeBill(raw) {
     orderNo: String(raw.orderNo || "").trim() || generateOrderNo(),
     merchantOrderNo:
       String(raw.merchantOrderNo || "").trim() || generateMerchantOrderNo(),
+    itemImage: isSafeImageSrc(raw.itemImage) ? String(raw.itemImage).trim() : "",
     note: String(raw.note || "").trim(),
   };
 }
@@ -356,8 +416,14 @@ function loadBills() {
 }
 
 function saveBills() {
-  localStorage.setItem(STORAGE_SEEDED_KEY, "1");
-  localStorage.setItem(STORAGE_BILLS_KEY, JSON.stringify(bills));
+  try {
+    localStorage.setItem(STORAGE_SEEDED_KEY, "1");
+    localStorage.setItem(STORAGE_BILLS_KEY, JSON.stringify(bills));
+    return true;
+  } catch {
+    showToast("本地存储空间不足，请精简账单或使用图片链接");
+    return false;
+  }
 }
 
 function updateMonthOptions() {
@@ -483,8 +549,22 @@ function renderBills() {
 
     const avatar = document.createElement("div");
     avatar.className = "shop-avatar";
-    avatar.style.backgroundColor = pickAvatarColor(bill.merchant);
-    avatar.textContent = bill.merchant.slice(0, 1);
+    const avatarBg = pickAvatarColor(bill.merchant);
+    avatar.style.backgroundColor = avatarBg;
+    if (bill.itemImage) {
+      avatar.classList.add("has-image");
+      const thumbImg = document.createElement("img");
+      thumbImg.src = bill.itemImage;
+      thumbImg.alt = bill.title;
+      thumbImg.onerror = () => {
+        avatar.classList.remove("has-image");
+        avatar.style.backgroundColor = avatarBg;
+        avatar.textContent = bill.merchant.slice(0, 1);
+      };
+      avatar.appendChild(thumbImg);
+    } else {
+      avatar.textContent = bill.merchant.slice(0, 1);
+    }
 
     const main = document.createElement("div");
     main.className = "bill-row-main";
@@ -565,7 +645,20 @@ function openDetailDialog(billId) {
   detailMerchantEl.textContent = bill.merchant;
 
   detailThumbEl.style.background = `linear-gradient(135deg, ${avatarColor}, #1f2937)`;
-  detailThumbEl.textContent = bill.merchant.slice(0, 1);
+  detailThumbFallbackEl.textContent = bill.merchant.slice(0, 1);
+  if (bill.itemImage) {
+    detailThumbImgEl.src = bill.itemImage;
+    detailThumbImgEl.classList.remove("hidden");
+    detailThumbFallbackEl.classList.add("hidden");
+    detailThumbImgEl.onerror = () => {
+      detailThumbImgEl.classList.add("hidden");
+      detailThumbFallbackEl.classList.remove("hidden");
+    };
+  } else {
+    detailThumbImgEl.removeAttribute("src");
+    detailThumbImgEl.classList.add("hidden");
+    detailThumbFallbackEl.classList.remove("hidden");
+  }
   detailItemTitleEl.textContent = bill.title;
   detailItemSubEl.textContent = bill.note || bill.paymentMethod;
   detailUnitPriceEl.textContent = formatMoney(bill.originalPrice);
@@ -610,12 +703,35 @@ function closeDetailDialog() {
   }
 }
 
+function updateFormImagePreview(src) {
+  const safe = isSafeImageSrc(src) ? String(src).trim() : "";
+  if (safe) {
+    billImagePreviewImgEl.src = safe;
+    billImagePreviewImgEl.classList.remove("hidden");
+    billImageFallbackEl.classList.add("hidden");
+    billImagePreviewImgEl.onerror = () => {
+      billImagePreviewImgEl.classList.add("hidden");
+      billImageFallbackEl.classList.remove("hidden");
+    };
+  } else {
+    billImagePreviewImgEl.removeAttribute("src");
+    billImagePreviewImgEl.classList.add("hidden");
+    billImageFallbackEl.classList.remove("hidden");
+  }
+}
+
 function openBillDialog(bill = null) {
   if (bill) {
     dialogTitleEl.textContent = "编辑付款账单";
     billIdInput.value = bill.id;
     billMerchantInput.value = bill.merchant;
     billTitleInput.value = bill.title;
+    pendingFormImage = bill.itemImage || "";
+    billImageUrlInput.value =
+      pendingFormImage && !pendingFormImage.startsWith("data:image/")
+        ? pendingFormImage
+        : "";
+    updateFormImagePreview(pendingFormImage);
     billAmountInput.value = String(bill.amount);
     billStatusInput.value = bill.status;
     billOriginalInput.value = String(bill.originalPrice);
@@ -631,6 +747,9 @@ function openBillDialog(bill = null) {
     dialogTitleEl.textContent = "记一笔付款";
     billIdInput.value = "";
     billFormEl.reset();
+    pendingFormImage = "";
+    billImageUrlInput.value = "";
+    updateFormImagePreview("");
     billStatusInput.value = "success";
     billMethodInput.value = "花呗";
     billTimeInput.value = toDatetimeLocalValue();
@@ -724,6 +843,63 @@ function initEvents() {
     openBillDialog(bill);
   });
 
+  detailThumbEl.addEventListener("click", () => {
+    if (activeDetailId) detailImageInput.click();
+  });
+
+  detailImageInput.addEventListener("change", async () => {
+    const file = detailImageInput.files && detailImageInput.files[0];
+    detailImageInput.value = "";
+    if (!file || !activeDetailId) return;
+    const bill = bills.find((b) => b.id === activeDetailId);
+    if (!bill) return;
+    try {
+      const compressed = await compressImageFile(file);
+      const prevImage = bill.itemImage;
+      bill.itemImage = compressed;
+      if (!saveBills()) {
+        bill.itemImage = prevImage;
+        return;
+      }
+      renderBills();
+      openDetailDialog(bill.id);
+      showToast("商品图片已更新");
+    } catch (err) {
+      showToast(err && err.message ? err.message : "图片处理失败");
+    }
+  });
+
+  billChooseImageBtn.addEventListener("click", () => {
+    billImageFileInput.click();
+  });
+
+  billImageFileInput.addEventListener("change", async () => {
+    const file = billImageFileInput.files && billImageFileInput.files[0];
+    billImageFileInput.value = "";
+    if (!file) return;
+    try {
+      const compressed = await compressImageFile(file);
+      pendingFormImage = compressed;
+      billImageUrlInput.value = "";
+      updateFormImagePreview(pendingFormImage);
+      showToast("已选择商品图片");
+    } catch (err) {
+      showToast(err && err.message ? err.message : "图片处理失败");
+    }
+  });
+
+  billClearImageBtn.addEventListener("click", () => {
+    pendingFormImage = "";
+    billImageUrlInput.value = "";
+    updateFormImagePreview("");
+  });
+
+  billImageUrlInput.addEventListener("input", () => {
+    const val = billImageUrlInput.value.trim();
+    pendingFormImage = val;
+    updateFormImagePreview(val);
+  });
+
   copyOrderBtn.addEventListener("click", () => {
     const bill = bills.find((b) => b.id === activeDetailId);
     if (bill) copyText(bill.orderNo, "订单号");
@@ -801,6 +977,7 @@ function initEvents() {
       payeeFull: billPayeeFullInput.value || billMerchantInput.value,
       orderNo: billOrderNoInput.value,
       merchantOrderNo: billMerchantNoInput.value,
+      itemImage: pendingFormImage,
       note: billNoteInput.value,
     });
 
@@ -809,15 +986,18 @@ function initEvents() {
       return;
     }
 
+    const prevBills = bills;
     if (existing) {
       bills = bills.map((item) => (item.id === existing.id ? candidate : item));
-      showToast("账单已更新");
     } else {
       bills.unshift(candidate);
-      showToast("已记入新账单");
     }
 
-    saveBills();
+    if (!saveBills()) {
+      bills = prevBills;
+      return;
+    }
+    showToast(existing ? "账单已更新" : "已记入新账单");
     closeBillDialog();
     renderBills();
     if (activeDetailId && existing && activeDetailId === existing.id) {

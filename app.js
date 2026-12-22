@@ -53,19 +53,20 @@ const toastEl = document.getElementById("toast");
 const detailDialogEl = document.getElementById("detail-dialog");
 const detailBackBtn = document.getElementById("detail-back-btn");
 const detailEditBtn = document.getElementById("detail-edit-btn");
+const detailStatusTitleEl = document.getElementById("detail-status-title");
+const detailStatusSubEl = document.getElementById("detail-status-sub");
 const detailAvatarEl = document.getElementById("detail-avatar");
 const detailMerchantEl = document.getElementById("detail-merchant");
-const detailAmountEl = document.getElementById("detail-amount");
-const detailStatusSubEl = document.getElementById("detail-status-sub");
+const detailThumbEl = document.getElementById("detail-thumb");
+const detailItemTitleEl = document.getElementById("detail-item-title");
+const detailItemSubEl = document.getElementById("detail-item-sub");
+const detailUnitPriceEl = document.getElementById("detail-unit-price");
 const detailOriginalPriceEl = document.getElementById("detail-original-price");
 const detailDiscountEl = document.getElementById("detail-discount");
 const detailShippingEl = document.getElementById("detail-shipping");
 const detailActualPayEl = document.getElementById("detail-actual-pay");
-const detailStatusTextEl = document.getElementById("detail-status-text");
 const detailPaymentMethodEl = document.getElementById("detail-payment-method");
-const detailItemTitleEl = document.getElementById("detail-item-title");
 const detailPayeeFullEl = document.getElementById("detail-payee-full");
-const detailCategoryEl = document.getElementById("detail-category");
 const detailTimeEl = document.getElementById("detail-time");
 const detailOrderNoEl = document.getElementById("detail-order-no");
 const detailMerchantNoEl = document.getElementById("detail-merchant-no");
@@ -91,7 +92,6 @@ const billOriginalInput = document.getElementById("bill-original-input");
 const billDiscountInput = document.getElementById("bill-discount-input");
 const billShippingInput = document.getElementById("bill-shipping-input");
 const billMethodInput = document.getElementById("bill-method-input");
-const billCategoryInput = document.getElementById("bill-category-input");
 const billTimeInput = document.getElementById("bill-time-input");
 const billPayeeFullInput = document.getElementById("bill-payee-full-input");
 const billOrderNoInput = document.getElementById("bill-order-no-input");
@@ -530,11 +530,7 @@ function renderBills() {
     tags.appendChild(statusPill);
     tags.appendChild(methodSpan);
 
-    const catSpan = document.createElement("span");
-    catSpan.textContent = bill.category;
-
     bottom.appendChild(tags);
-    bottom.appendChild(catSpan);
 
     main.appendChild(top);
     main.appendChild(descEl);
@@ -551,39 +547,40 @@ function openDetailDialog(billId) {
   if (!bill) return;
   activeDetailId = bill.id;
 
-  const statusInfo = STATUS_META[bill.status] || STATUS_META.success;
+  const avatarColor = pickAvatarColor(bill.merchant);
+  if (bill.status === "pending") {
+    detailStatusTitleEl.textContent = "等待买家付款";
+    detailStatusSubEl.textContent = `待付金额 ${formatMoney(bill.amount)} · 请及时完成付款`;
+  } else if (bill.status === "refunded") {
+    detailStatusTitleEl.textContent = "退款成功";
+    detailStatusSubEl.textContent = `已退回 ${formatMoney(bill.amount)} 至 ${bill.paymentMethod}`;
+  } else {
+    detailStatusTitleEl.textContent = "交易成功";
+    detailStatusSubEl.textContent = `实付金额 ${formatMoney(bill.amount)}`;
+  }
 
-  detailAvatarEl.style.backgroundColor = pickAvatarColor(bill.merchant);
+  detailAvatarEl.style.backgroundColor = avatarColor;
   detailAvatarEl.textContent = bill.merchant.slice(0, 1);
   detailMerchantEl.textContent = bill.merchant;
 
-  if (bill.status === "refunded") {
-    detailAmountEl.textContent = `+${formatPlainMoney(bill.amount)}`;
-    detailAmountEl.className = "detail-amount refund-color";
-  } else {
-    detailAmountEl.textContent = `-${formatPlainMoney(bill.amount)}`;
-    detailAmountEl.className =
-      bill.status === "pending"
-        ? "detail-amount pending-color"
-        : "detail-amount";
-  }
-  detailStatusSubEl.textContent = statusInfo.label;
+  detailThumbEl.style.background = `linear-gradient(135deg, ${avatarColor}, #1f2937)`;
+  detailThumbEl.textContent = bill.merchant.slice(0, 1);
+  detailItemTitleEl.textContent = bill.title;
+  detailItemSubEl.textContent = bill.note || bill.paymentMethod;
+  detailUnitPriceEl.textContent = formatMoney(bill.originalPrice);
 
   detailOriginalPriceEl.textContent = formatMoney(bill.originalPrice);
+  detailShippingEl.textContent =
+    bill.shipping > 0 ? formatMoney(bill.shipping) : "¥0.00";
   detailDiscountEl.textContent =
     bill.discount > 0 ? `-${formatMoney(bill.discount)}` : "¥0.00";
-  detailShippingEl.textContent =
-    bill.shipping > 0 ? formatMoney(bill.shipping) : "免运费";
   detailActualPayEl.textContent = formatMoney(bill.amount);
 
-  detailStatusTextEl.textContent = statusInfo.label;
-  detailPaymentMethodEl.textContent = bill.paymentMethod;
-  detailItemTitleEl.textContent = bill.title;
-  detailPayeeFullEl.textContent = bill.payeeFull;
-  detailCategoryEl.textContent = bill.category;
-  detailTimeEl.textContent = formatTradeTime(bill.tradeTime);
   detailOrderNoEl.textContent = bill.orderNo;
   detailMerchantNoEl.textContent = bill.merchantOrderNo;
+  detailPaymentMethodEl.textContent = bill.paymentMethod;
+  detailPayeeFullEl.textContent = bill.payeeFull;
+  detailTimeEl.textContent = formatTradeTime(bill.tradeTime);
   detailNoteEl.textContent = bill.note || "无";
 
   if (bill.status === "pending") {
@@ -624,7 +621,6 @@ function openBillDialog(bill = null) {
     billDiscountInput.value = bill.discount > 0 ? String(bill.discount) : "";
     billShippingInput.value = bill.shipping > 0 ? String(bill.shipping) : "";
     billMethodInput.value = bill.paymentMethod;
-    billCategoryInput.value = bill.category;
     billTimeInput.value = bill.tradeTime.slice(0, 16);
     billPayeeFullInput.value = bill.payeeFull;
     billOrderNoInput.value = bill.orderNo;
@@ -636,7 +632,6 @@ function openBillDialog(bill = null) {
     billFormEl.reset();
     billStatusInput.value = "success";
     billMethodInput.value = "花呗";
-    billCategoryInput.value = "淘宝购物";
     billTimeInput.value = toDatetimeLocalValue();
   }
 
@@ -797,7 +792,7 @@ function initEvents() {
       discount: billDiscountInput.value,
       shipping: billShippingInput.value,
       paymentMethod: billMethodInput.value,
-      category: billCategoryInput.value,
+      category: existing ? existing.category : "淘宝购物",
       tradeTime: billTimeInput.value,
       payeeFull: billPayeeFullInput.value || billMerchantInput.value,
       orderNo: billOrderNoInput.value,

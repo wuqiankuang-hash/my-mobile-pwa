@@ -190,118 +190,117 @@
       </section>
     </main>
 
-    <!-- 仿淘宝付款账单详情视图 -->
+    <!-- 仿淘宝订单详情视图 -->
     <dialog id="detail-dialog" class="detail-dialog" aria-labelledby="detail-page-title">
       <div class="detail-shell">
-        <header class="detail-topbar">
-          <button id="detail-back-btn" class="topbar-link" type="button">
-            ‹ 返回
-          </button>
-          <h2 id="detail-page-title">账单详情</h2>
-          <button id="detail-edit-btn" class="topbar-link topbar-orange" type="button">
-            编辑
-          </button>
-        </header>
-
         <div class="detail-scroll">
-          <section class="detail-hero card">
-            <div id="detail-avatar" class="shop-avatar shop-avatar-lg">淘</div>
-            <p id="detail-merchant" class="detail-merchant">商户名称</p>
-            <p id="detail-amount" class="detail-amount">-0.00</p>
-            <p id="detail-status-sub" class="detail-status-sub">交易成功</p>
-          </section>
-
-          <section id="detail-price-card" class="detail-card card">
-            <div class="detail-card-title">费用明细</div>
-            <div class="detail-rows">
-              <div class="detail-row">
-                <span class="row-label">商品总价</span>
-                <span id="detail-original-price" class="row-value">¥0.00</span>
-              </div>
-              <div class="detail-row">
-                <span class="row-label">优惠抵扣</span>
-                <span id="detail-discount" class="row-value discount-value">-¥0.00</span>
-              </div>
-              <div class="detail-row">
-                <span class="row-label">运费</span>
-                <span id="detail-shipping" class="row-value">免运费</span>
-              </div>
-              <div class="detail-row detail-row-total">
-                <span class="row-label">实付款</span>
-                <span id="detail-actual-pay" class="row-value total-value">¥0.00</span>
-              </div>
+          <header class="tb-order-header">
+            <div class="detail-topbar">
+              <button id="detail-back-btn" class="topbar-link" type="button">
+                ‹ 返回
+              </button>
+              <h2 id="detail-page-title">订单详情</h2>
+              <button id="detail-edit-btn" class="topbar-link topbar-right" type="button">
+                编辑
+              </button>
             </div>
-          </section>
-
-          <section class="detail-card card">
-            <div class="detail-rows">
-              <div class="detail-row">
-                <span class="row-label">当前状态</span>
-                <span id="detail-status-text" class="row-value">交易成功</span>
-              </div>
-              <div class="detail-row">
-                <span class="row-label">付款方式</span>
-                <span id="detail-payment-method" class="row-value">花呗</span>
-              </div>
-              <div class="detail-row">
-                <span class="row-label">商品说明</span>
-                <span id="detail-item-title" class="row-value">-</span>
-              </div>
-              <div class="detail-row">
-                <span class="row-label">收款方全称</span>
-                <span id="detail-payee-full" class="row-value">-</span>
-              </div>
-              <div class="detail-row">
-                <span class="row-label">账单分类</span>
-                <span id="detail-category" class="row-value">淘宝购物</span>
-              </div>
-              <div class="detail-row">
-                <span class="row-label">交易时间</span>
-                <span id="detail-time" class="row-value">-</span>
-              </div>
-              <div class="detail-row">
-                <span class="row-label">订单号</span>
-                <span class="row-value copy-value-wrap">
-                  <span id="detail-order-no" class="mono-text">-</span>
-                  <button
-                    id="copy-order-btn"
-                    class="copy-chip"
-                    type="button"
-                  >
-                    复制
-                  </button>
-                </span>
-              </div>
-              <div class="detail-row">
-                <span class="row-label">商户订单号</span>
-                <span class="row-value copy-value-wrap">
-                  <span id="detail-merchant-no" class="mono-text">-</span>
-                  <button
-                    id="copy-merchant-no-btn"
-                    class="copy-chip"
-                    type="button"
-                  >
-                    复制
-                  </button>
-                </span>
-              </div>
-              <div class="detail-row">
-                <span class="row-label">账单备注</span>
-                <span id="detail-note" class="row-value">-</span>
-              </div>
+            <div class="tb-status-banner">
+              <p id="detail-status-title" class="tb-status-title">交易成功</p>
+              <p id="detail-status-sub" class="tb-status-sub">实付金额 ¥0.00</p>
             </div>
-          </section>
+          </header>
+
+          <div class="tb-detail-body">
+            <section class="tb-card tb-goods-card">
+              <div class="tb-shop-row">
+                <span id="detail-avatar" class="shop-avatar shop-avatar-sm">淘</span>
+                <span id="detail-merchant" class="tb-shop-name">商户名称</span>
+                <span class="tb-arrow" aria-hidden="true">›</span>
+              </div>
+
+              <div class="tb-item-row">
+                <div id="detail-thumb" class="tb-item-thumb" aria-hidden="true">淘</div>
+                <div class="tb-item-info">
+                  <p id="detail-item-title" class="tb-item-title">商品说明</p>
+                  <p id="detail-item-sub" class="tb-item-sku">规格 / 备注</p>
+                </div>
+                <div class="tb-item-price-col">
+                  <span id="detail-unit-price" class="tb-item-price">¥0.00</span>
+                  <span class="tb-item-qty">×1</span>
+                </div>
+              </div>
+
+              <div class="tb-price-breakdown">
+                <div class="tb-kv-row">
+                  <span class="tb-k">商品总价</span>
+                  <span id="detail-original-price" class="tb-v">¥0.00</span>
+                </div>
+                <div class="tb-kv-row">
+                  <span class="tb-k">运费（快递）</span>
+                  <span id="detail-shipping" class="tb-v">¥0.00</span>
+                </div>
+                <div class="tb-kv-row">
+                  <span class="tb-k">优惠抵扣</span>
+                  <span id="detail-discount" class="tb-v tb-orange">-¥0.00</span>
+                </div>
+                <div class="tb-kv-row tb-actual-row">
+                  <span class="tb-actual-label">实付款</span>
+                  <span id="detail-actual-pay" class="tb-actual-val">¥0.00</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="tb-card tb-info-card">
+              <div class="tb-info-title">订单信息</div>
+              <div class="tb-info-rows">
+                <div class="tb-kv-row">
+                  <span class="tb-k">订单编号</span>
+                  <span class="tb-v copy-value-wrap">
+                    <span id="detail-order-no" class="mono-text">-</span>
+                    <button id="copy-order-btn" class="copy-chip" type="button">
+                      复制
+                    </button>
+                  </span>
+                </div>
+                <div class="tb-kv-row">
+                  <span class="tb-k">支付宝交易号</span>
+                  <span class="tb-v copy-value-wrap">
+                    <span id="detail-merchant-no" class="mono-text">-</span>
+                    <button id="copy-merchant-no-btn" class="copy-chip" type="button">
+                      复制
+                    </button>
+                  </span>
+                </div>
+                <div class="tb-kv-row">
+                  <span class="tb-k">付款方式</span>
+                  <span id="detail-payment-method" class="tb-v">花呗</span>
+                </div>
+                <div class="tb-kv-row">
+                  <span class="tb-k">收款方</span>
+                  <span id="detail-payee-full" class="tb-v">-</span>
+                </div>
+                <div class="tb-kv-row">
+                  <span class="tb-k">交易时间</span>
+                  <span id="detail-time" class="tb-v">-</span>
+                </div>
+                <div class="tb-kv-row">
+                  <span class="tb-k">订单备注</span>
+                  <span id="detail-note" class="tb-v">-</span>
+                </div>
+              </div>
+            </section>
+          </div>
         </div>
 
         <footer class="detail-footer">
-          <button id="detail-status-action-btn" class="orange-btn" type="button">
-            确认付款
-          </button>
-          <button id="detail-copy-summary-btn" class="ghost-btn" type="button">
-            复制账单
-          </button>
-          <button id="detail-delete-btn" class="ghost-btn danger-text" type="button">
+          <button id="detail-delete-btn" class="tb-footer-ghost danger-text" type="button">
             删除
+          </button>
+          <button id="detail-copy-summary-btn" class="tb-footer-ghost" type="button">
+            复制订单
+          </button>
+          <button id="detail-status-action-btn" class="tb-footer-orange" type="button">
+            标记退款
           </button>
         </footer>
       </div>
@@ -429,35 +428,20 @@
             </label>
 
             <label class="field">
-              <span>账单分类</span>
-              <select id="bill-category-input">
-                <option value="淘宝购物">淘宝购物</option>
-                <option value="日用百货">日用百货</option>
-                <option value="餐饮美食">餐饮美食</option>
-                <option value="服饰数码">服饰数码</option>
-                <option value="水电房租">水电房租</option>
-                <option value="订阅会员">订阅会员</option>
-                <option value="其他">其他</option>
-              </select>
-            </label>
-          </div>
-
-          <div class="field-row">
-            <label class="field">
               <span>交易时间 *</span>
               <input id="bill-time-input" type="datetime-local" required />
             </label>
-
-            <label class="field">
-              <span>收款方全称 (选填)</span>
-              <input
-                id="bill-payee-full-input"
-                type="text"
-                maxlength="60"
-                placeholder="默认同商户名称"
-              />
-            </label>
           </div>
+
+          <label class="field">
+            <span>收款方全称 (选填)</span>
+            <input
+              id="bill-payee-full-input"
+              type="text"
+              maxlength="60"
+              placeholder="默认同商户名称"
+            />
+          </label>
 
           <div class="field-row">
             <label class="field">

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
+  <rect width="180" height="180" rx="16" fill="#ffffff"/>
+  <rect x="8" y="16" width="164" height="30" rx="6" fill="#fff1f0"/>
+  <text x="90" y="37" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="700" fill="#e11d48">苹果礼品卡 美区</text>
+  <text x="90" y="84" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="22" font-weight="700" fill="#222222">苹果商店</text>
+  <text x="90" y="138" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="34" font-weight="900" fill="#e11d48">200美金</text>
+</svg>

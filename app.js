@@ -2,6 +2,7 @@ const STORAGE_BILLS_KEY = "taobao_payment_bills_v1";
 const STORAGE_SEEDED_KEY = "taobao_payment_bills_seeded_v1";
 const STORAGE_SHOPS_KEY = "taobao_payment_shops_v1";
 const STORAGE_SHOPS_SEEDED_KEY = "taobao_payment_shops_seeded_v1";
+const STORAGE_RUBY30_MIGRATED_KEY = "taobao_shops_ruby30_added_v1";
 const STORAGE_THEME_KEY = "taobao_payment_theme_v1";
 
 const STATUS_META = {
@@ -303,7 +304,8 @@ function isSafeImageSrc(value) {
   return (
     src.startsWith("data:image/") ||
     src.startsWith("https://") ||
-    src.startsWith("http://")
+    src.startsWith("http://") ||
+    src.startsWith("./icons/")
   );
 }
 
@@ -401,6 +403,38 @@ function createSampleBills() {
 
   return [
     {
+      merchant: "ruby30的小店",
+      title: "GOOGLE （代）",
+      amount: 1505.3,
+      originalPrice: 1505.3,
+      discount: 0,
+      shipping: 0,
+      status: "pending",
+      paymentMethod: "支付宝",
+      payeeFull: "ruby30的小店",
+      tradeTime: t1,
+      orderNo: "5127979033337100032",
+      merchantOrderNo: "2026122123001113831457333964",
+      itemImage: "./icons/product-google-play.svg",
+      note: "7天无理由退货",
+    },
+    {
+      merchant: "达不溜ios礼品卡",
+      title: "苹果商店美区苹果礼品卡iphone充值",
+      amount: 1540.0,
+      originalPrice: 1541.0,
+      discount: 1.0,
+      shipping: 0,
+      status: "success",
+      paymentMethod: "支付宝",
+      payeeFull: "达不溜ios礼品卡",
+      tradeTime: t2,
+      orderNo: "3316551315142002589",
+      merchantOrderNo: "2026122022001933847201",
+      itemImage: "./icons/product-apple-card.svg",
+      note: "DLC拓展11;英语",
+    },
+    {
       merchant: "天猫超市",
       title: "维达抽纸整箱24包 + 蓝月亮洗衣液组合装",
       amount: 89.9,
@@ -409,44 +443,12 @@ function createSampleBills() {
       shipping: 0,
       status: "success",
       paymentMethod: "余额宝",
-      category: "日用百货",
       payeeFull: "浙江天猫技术有限公司（天猫超市）",
-      tradeTime: t1,
-      orderNo: "2026122122001489321456",
-      merchantOrderNo: "TB4192837465012",
-      note: "88VIP 95折叠加消费券优惠",
-    },
-    {
-      merchant: "Apple Store 官方旗舰店",
-      title: "Apple AirPods Pro (第二代) USB-C 无线耳机",
-      amount: 1699.0,
-      originalPrice: 1899.0,
-      discount: 200.0,
-      shipping: 0,
-      status: "pending",
-      paymentMethod: "花呗（3期免息）",
-      category: "服饰数码",
-      payeeFull: "苹果电脑贸易（上海）有限公司",
-      tradeTime: t2,
-      orderNo: "2026122022001933847201",
-      merchantOrderNo: "TB4192811029384",
-      note: "待付款订单，支持点击详情页直接确认付款",
-    },
-    {
-      merchant: "优衣库官方旗舰店",
-      title: "男装/女装 摇粒绒拉链开衫外套 深藏青 L码",
-      amount: 149.0,
-      originalPrice: 199.0,
-      discount: 50.0,
-      shipping: 0,
-      status: "refunded",
-      paymentMethod: "招商银行储蓄卡(8848)",
-      category: "服饰数码",
-      payeeFull: "迅销（中国）商贸有限公司",
       tradeTime: t3,
-      orderNo: "2026121622001102948573",
-      merchantOrderNo: "TB4191029384756",
-      note: "尺码偏大已退货，款项原路退回银行卡",
+      orderNo: "2026121622001489321456",
+      merchantOrderNo: "TB4192837465012",
+      itemImage: "",
+      note: "88VIP 95折叠加消费券优惠",
     },
   ]
     .map(sanitizeBill)
@@ -519,6 +521,36 @@ function sanitizeShop(raw) {
 function createSampleShops() {
   return [
     {
+      id: "shop-ruby30",
+      name: "ruby30的小店",
+      tag: "淘宝",
+      payeeFull: "ruby30的小店",
+      products: [
+        {
+          id: "prod-ruby30-google",
+          title: "GOOGLE （代）",
+          price: 1505.3,
+          spec: "7天无理由退货",
+          image: "./icons/product-google-play.svg",
+        },
+      ],
+    },
+    {
+      id: "shop-dabliu-ios",
+      name: "达不溜ios礼品卡",
+      tag: "淘宝",
+      payeeFull: "达不溜ios礼品卡",
+      products: [
+        {
+          id: "prod-apple-200usd",
+          title: "苹果商店美区苹果礼品卡iphone充值",
+          price: 1541.0,
+          spec: "DLC拓展11;英语",
+          image: "./icons/product-apple-card.svg",
+        },
+      ],
+    },
+    {
       id: "shop-tmall-market",
       name: "天猫超市",
       tag: "天猫",
@@ -533,24 +565,26 @@ function createSampleShops() {
         },
       ],
     },
-    {
-      id: "shop-apple-store",
-      name: "Apple Store 官方旗舰店",
-      tag: "天猫",
-      payeeFull: "苹果电脑贸易（上海）有限公司",
-      products: [
-        {
-          id: "prod-airpods",
-          title: "Apple AirPods Pro (第二代) USB-C 无线耳机",
-          price: 1899.0,
-          spec: "官方标配 · 支持花呗分期",
-          image: "",
-        },
-      ],
-    },
   ]
     .map(sanitizeShop)
     .filter(Boolean);
+}
+
+function ensurePresetShops(currentShops) {
+  if (localStorage.getItem(STORAGE_RUBY30_MIGRATED_KEY)) {
+    return currentShops;
+  }
+  const presets = createSampleShops().filter(
+    (p) => p.name === "ruby30的小店" || p.name === "达不溜ios礼品卡"
+  );
+  const existingNames = new Set(currentShops.map((s) => s.name));
+  const missing = presets.filter((p) => !existingNames.has(p.name));
+  const merged = [...missing, ...currentShops];
+  localStorage.setItem(STORAGE_RUBY30_MIGRATED_KEY, "1");
+  if (missing.length > 0) {
+    localStorage.setItem(STORAGE_SHOPS_KEY, JSON.stringify(merged));
+  }
+  return merged;
 }
 
 function loadShops() {
@@ -559,16 +593,17 @@ function loadShops() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        return parsed.map(sanitizeShop).filter(Boolean);
+        return ensurePresetShops(parsed.map(sanitizeShop).filter(Boolean));
       }
     }
     if (!localStorage.getItem(STORAGE_SHOPS_SEEDED_KEY)) {
       const seeded = createSampleShops();
       localStorage.setItem(STORAGE_SHOPS_SEEDED_KEY, "1");
+      localStorage.setItem(STORAGE_RUBY30_MIGRATED_KEY, "1");
       localStorage.setItem(STORAGE_SHOPS_KEY, JSON.stringify(seeded));
       return seeded;
     }
-    return [];
+    return ensurePresetShops([]);
   } catch {
     return [];
   }
@@ -629,10 +664,10 @@ function renderSummaryAndTabs(monthScopedBills) {
     }
   });
 
-  summaryTotalCountEl.textContent = `共 ${monthScopedBills.length} 笔账单`;
+  summaryTotalCountEl.textContent = `共 ${monthScopedBills.length} 笔`;
   summarySpendAmountEl.textContent = `-${formatMoney(successAmount)}`;
-  summaryPendingInfoEl.textContent = `${formatMoney(pendingAmount)} · ${pendingCount} 笔`;
-  summaryRefundInfoEl.textContent = `+${formatMoney(refundAmount)} · ${refundCount} 笔`;
+  summaryPendingInfoEl.textContent = formatMoney(pendingAmount);
+  summaryRefundInfoEl.textContent = `+${formatMoney(refundAmount)}`;
 
   const counts = {
     all: monthScopedBills.length,
@@ -693,11 +728,12 @@ function renderBills() {
 
   filtered.forEach((bill) => {
     const statusInfo = STATUS_META[bill.status] || STATUS_META.success;
+    const matchedShop = shops.find((s) => s.name === bill.merchant);
     const li = document.createElement("li");
-    li.className = "card bill-row-card";
+    li.className = "card tb-order-card";
     li.tabIndex = 0;
     li.setAttribute("role", "button");
-    li.setAttribute("aria-label", `查看 ${bill.merchant} 账单详情`);
+    li.setAttribute("aria-label", `查看 ${bill.merchant} 订单详情`);
     li.addEventListener("click", () => openDetailDialog(bill.id));
     li.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
@@ -706,78 +742,165 @@ function renderBills() {
       }
     });
 
-    const avatar = document.createElement("div");
-    avatar.className = "shop-avatar";
+    const head = document.createElement("div");
+    head.className = "tb-order-card-head";
+
+    const shopLeft = document.createElement("div");
+    shopLeft.className = "tb-shop-left";
+
+    const brandTag = document.createElement("span");
+    brandTag.className = "tb-brand-tag";
+    brandTag.textContent = matchedShop ? matchedShop.tag : "淘宝";
+
+    const merchantEl = document.createElement("span");
+    merchantEl.className = "tb-shop-name";
+    merchantEl.textContent = bill.merchant;
+
+    const arrowEl = document.createElement("span");
+    arrowEl.className = "tb-arrow";
+    arrowEl.textContent = "›";
+
+    shopLeft.appendChild(brandTag);
+    shopLeft.appendChild(merchantEl);
+    shopLeft.appendChild(arrowEl);
+
+    const statusText = document.createElement("span");
+    statusText.className = `tb-order-status-text${
+      bill.status === "refunded" ? " is-refunded" : ""
+    }`;
+    statusText.textContent = statusInfo.label;
+
+    head.appendChild(shopLeft);
+    head.appendChild(statusText);
+
+    const itemRow = document.createElement("div");
+    itemRow.className = "tb-order-card-item";
+
+    const thumb = document.createElement("div");
+    thumb.className = "tb-order-thumb";
     const avatarBg = pickAvatarColor(bill.merchant);
-    avatar.style.backgroundColor = avatarBg;
+    thumb.style.background = `linear-gradient(135deg, ${avatarBg}, #1f2937)`;
     if (bill.itemImage) {
-      avatar.classList.add("has-image");
       const thumbImg = document.createElement("img");
       thumbImg.src = bill.itemImage;
       thumbImg.alt = bill.title;
       thumbImg.onerror = () => {
-        avatar.classList.remove("has-image");
-        avatar.style.backgroundColor = avatarBg;
-        avatar.textContent = bill.merchant.slice(0, 1);
+        thumb.textContent = bill.merchant.slice(0, 1);
       };
-      avatar.appendChild(thumbImg);
+      thumb.appendChild(thumbImg);
     } else {
-      avatar.textContent = bill.merchant.slice(0, 1);
+      thumb.textContent = bill.merchant.slice(0, 1);
     }
 
-    const main = document.createElement("div");
-    main.className = "bill-row-main";
+    const itemInfo = document.createElement("div");
+    itemInfo.className = "tb-item-info";
 
-    const top = document.createElement("div");
-    top.className = "bill-row-top";
+    const titleEl = document.createElement("p");
+    titleEl.className = "tb-item-title";
+    titleEl.textContent = bill.title;
 
-    const merchantEl = document.createElement("p");
-    merchantEl.className = "bill-merchant";
-    merchantEl.textContent = bill.merchant;
-
-    const amountEl = document.createElement("p");
-    amountEl.className = "bill-row-amount";
-    if (bill.status === "refunded") {
-      amountEl.classList.add("amount-refund");
-      amountEl.textContent = `+${formatPlainMoney(bill.amount)}`;
-    } else {
-      if (bill.status === "pending") amountEl.classList.add("amount-pending");
-      amountEl.textContent = `-${formatPlainMoney(bill.amount)}`;
-    }
-
-    top.appendChild(merchantEl);
-    top.appendChild(amountEl);
-
-    const descEl = document.createElement("p");
-    descEl.className = "bill-item-desc";
-    descEl.textContent = bill.title;
-
-    const bottom = document.createElement("div");
-    bottom.className = "bill-row-bottom";
-
-    const tags = document.createElement("div");
-    tags.className = "bill-row-tags";
-
-    const statusPill = document.createElement("span");
-    statusPill.className = `status-pill ${statusInfo.pillClass}`;
-    statusPill.textContent = statusInfo.label;
-
-    const methodSpan = document.createElement("span");
-    methodSpan.textContent = `${bill.paymentMethod} · ${formatShortTime(
+    const skuEl = document.createElement("p");
+    skuEl.className = "tb-item-sku";
+    skuEl.textContent = `${bill.note || bill.paymentMethod} · ${formatShortTime(
       bill.tradeTime
     )}`;
 
-    tags.appendChild(statusPill);
-    tags.appendChild(methodSpan);
+    const tagsEl = document.createElement("div");
+    tagsEl.className = "tb-item-tags";
+    const greenTag = document.createElement("span");
+    greenTag.className = "tb-green-tag";
+    greenTag.textContent =
+      bill.status === "refunded" ? "已退货退款" : "7天无理由退货";
+    tagsEl.appendChild(greenTag);
 
-    bottom.appendChild(tags);
+    itemInfo.appendChild(titleEl);
+    itemInfo.appendChild(skuEl);
+    itemInfo.appendChild(tagsEl);
 
-    main.appendChild(top);
-    main.appendChild(descEl);
-    main.appendChild(bottom);
+    const priceCol = document.createElement("div");
+    priceCol.className = "tb-item-price-col";
+    const unitPrice = document.createElement("span");
+    unitPrice.className = "tb-item-price";
+    unitPrice.textContent = formatMoney(bill.originalPrice);
+    const qtyEl = document.createElement("span");
+    qtyEl.className = "tb-item-qty";
+    qtyEl.textContent = "x1";
+    priceCol.appendChild(unitPrice);
+    priceCol.appendChild(qtyEl);
 
-    li.appendChild(avatar);
-    li.appendChild(main);
+    itemRow.appendChild(thumb);
+    itemRow.appendChild(itemInfo);
+    itemRow.appendChild(priceCol);
+
+    const summaryRow = document.createElement("div");
+    summaryRow.className = "tb-order-summary-row";
+    const labelText = bill.status === "pending" ? "需付款" : "实付款";
+    summaryRow.appendChild(document.createTextNode(`共1件 ${labelText} `));
+    const amtStrong = document.createElement("strong");
+    amtStrong.textContent = formatMoney(bill.amount);
+    summaryRow.appendChild(amtStrong);
+
+    const actionsRow = document.createElement("div");
+    actionsRow.className = "tb-order-card-actions";
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "tb-card-btn";
+    delBtn.textContent = "删除订单";
+    delBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (!window.confirm(`确定删除“${bill.merchant} - ${bill.title}”吗？`)) return;
+      bills = bills.filter((item) => item.id !== bill.id);
+      saveBills();
+      renderBills();
+      showToast("订单已删除");
+    });
+
+    const detailBtn = document.createElement("button");
+    detailBtn.type = "button";
+    detailBtn.className = "tb-card-btn";
+    detailBtn.textContent = "查看详情";
+    detailBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      openDetailDialog(bill.id);
+    });
+
+    const primaryBtn = document.createElement("button");
+    primaryBtn.type = "button";
+    if (bill.status === "pending") {
+      primaryBtn.className = "tb-card-btn-orange";
+      primaryBtn.textContent = "继续付款";
+    } else if (bill.status === "success") {
+      primaryBtn.className = "tb-card-btn";
+      primaryBtn.textContent = "标记退款";
+    } else {
+      primaryBtn.className = "tb-card-btn-orange";
+      primaryBtn.textContent = "恢复成功";
+    }
+    primaryBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (bill.status === "pending") {
+        bill.status = "success";
+        showToast("已完成付款，状态更新为交易成功");
+      } else if (bill.status === "success") {
+        bill.status = "refunded";
+        showToast("已标记为已退款");
+      } else {
+        bill.status = "success";
+        showToast("已恢复为交易成功");
+      }
+      saveBills();
+      renderBills();
+    });
+
+    actionsRow.appendChild(delBtn);
+    actionsRow.appendChild(detailBtn);
+    actionsRow.appendChild(primaryBtn);
+
+    li.appendChild(head);
+    li.appendChild(itemRow);
+    li.appendChild(summaryRow);
+    li.appendChild(actionsRow);
     billsListEl.appendChild(li);
   });
 }
@@ -1657,10 +1780,10 @@ function initEvents() {
   });
 
   statusTabsEl.addEventListener("click", (event) => {
-    const btn = event.target.closest(".filter-tab");
+    const btn = event.target.closest(".tb-tab");
     if (!btn) return;
     activeStatus = btn.dataset.status || "all";
-    statusTabsEl.querySelectorAll(".filter-tab").forEach((tab) => {
+    statusTabsEl.querySelectorAll(".tb-tab").forEach((tab) => {
       tab.classList.toggle("active", tab === btn);
     });
     renderBills();

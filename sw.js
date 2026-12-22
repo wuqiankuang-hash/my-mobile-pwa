@@ -1,4 +1,4 @@
-const CACHE_NAME = "payment-bills-pwa-v10";
+const CACHE_NAME = "payment-bills-pwa-v11";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
@@ -8,7 +8,9 @@ const PRECACHE_URLS = [
   "./icons/apple-touch-icon.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
-  "./icons/icon-512-maskable.png"
+  "./icons/icon-512-maskable.png",
+  "./icons/product-google-play.svg",
+  "./icons/product-apple-card.svg"
 ];
 
 self.addEventListener("install", (event) => {

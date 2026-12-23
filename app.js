@@ -4,6 +4,7 @@ const STORAGE_SHOPS_KEY = "taobao_payment_shops_v1";
 const STORAGE_SHOPS_SEEDED_KEY = "taobao_payment_shops_seeded_v1";
 const STORAGE_RUBY30_MIGRATED_KEY = "taobao_shops_ruby30_added_v1";
 const STORAGE_RUBY30_ORDER_ADDED_KEY = "taobao_ruby30_order_added_v1";
+const STORAGE_RUBY30_TWO_ORDERS_KEY = "taobao_ruby30_two_orders_202612_v1";
 const STORAGE_THEME_KEY = "taobao_payment_theme_v1";
 
 const STATUS_META = {
@@ -732,6 +733,61 @@ function ensureRuby30OrderAndProducts() {
   }
 
   localStorage.setItem(STORAGE_RUBY30_ORDER_ADDED_KEY, "1");
+}
+
+function ensureRuby30TwoOrders() {
+  if (localStorage.getItem(STORAGE_RUBY30_TWO_ORDERS_KEY)) {
+    return;
+  }
+
+  const targetOrders = [
+    {
+      merchant: "ruby30的小店",
+      title: "GOOGLE （代）",
+      amount: 1505.3,
+      originalPrice: 1505.3,
+      discount: 0,
+      shipping: 0,
+      status: "success",
+      paymentMethod: "支付宝",
+      payeeFull: "ruby30的小店",
+      tradeTime: "2026-12-16T11:58:34",
+      orderNo: "5127979033337161158",
+      merchantOrderNo: "2026121623001113831457331158",
+      itemImage: "./icons/product-google-play.svg",
+      note: "Google AI Pro (5 TB) · 199.99美元/年（SOP.3347-0643-7315-61882）",
+    },
+    {
+      merchant: "ruby30的小店",
+      title: "GOOGLE （代）",
+      amount: 1505.3,
+      originalPrice: 1505.3,
+      discount: 0,
+      shipping: 0,
+      status: "success",
+      paymentMethod: "支付宝",
+      payeeFull: "ruby30的小店",
+      tradeTime: "2026-12-18T16:07:23",
+      orderNo: "5127979033337181607",
+      merchantOrderNo: "2026121823001113831457331607",
+      itemImage: "./icons/product-google-play.svg",
+      note: "Google AI Ultra (30 TB) · 199.99美元/月（SOP.3320-1428-7974-38380）",
+    },
+  ];
+
+  let changed = false;
+  targetOrders.forEach((rawOrder) => {
+    if (!bills.some((b) => b.orderNo === rawOrder.orderNo)) {
+      const sanitized = sanitizeBill(rawOrder);
+      if (sanitized) {
+        bills.unshift(sanitized);
+        changed = true;
+      }
+    }
+  });
+
+  if (changed) saveBills();
+  localStorage.setItem(STORAGE_RUBY30_TWO_ORDERS_KEY, "1");
 }
 
 function ensurePresetShops(currentShops) {
@@ -2193,6 +2249,7 @@ window
 bills = loadBills();
 shops = loadShops();
 ensureRuby30OrderAndProducts();
+ensureRuby30TwoOrders();
 backfillImagesForLoadedData();
 populateBillProductSelect();
 initEvents();

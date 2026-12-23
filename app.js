@@ -5,6 +5,7 @@ const STORAGE_SHOPS_SEEDED_KEY = "taobao_payment_shops_seeded_v1";
 const STORAGE_RUBY30_MIGRATED_KEY = "taobao_shops_ruby30_added_v1";
 const STORAGE_RUBY30_ORDER_ADDED_KEY = "taobao_ruby30_order_added_v1";
 const STORAGE_RUBY30_TWO_ORDERS_KEY = "taobao_ruby30_two_orders_202612_v1";
+const STORAGE_ORDER_NUMBERS_NORMALIZED_KEY = "taobao_order_numbers_normalized_v1";
 const STORAGE_THEME_KEY = "taobao_payment_theme_v1";
 
 const STATUS_META = {
@@ -264,22 +265,37 @@ function pickAvatarColor(name) {
   return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
 }
 
-function generateOrderNo() {
-  const now = new Date();
-  const prefix = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(
-    now.getDate()
-  )}${pad2(now.getHours())}${pad2(now.getMinutes())}`;
-  let tail = "";
-  for (let i = 0; i < 10; i += 1) {
-    tail += Math.floor(Math.random() * 10);
+function randomDigits(len) {
+  let out = "";
+  for (let i = 0; i < len; i += 1) {
+    out += Math.floor(Math.random() * 10);
   }
-  return `${prefix}${tail}`;
+  return out;
 }
 
-function generateMerchantOrderNo() {
-  const ts = Date.now().toString().slice(-8);
-  const rand = Math.floor(100000 + Math.random() * 900000);
-  return `TB${ts}${rand}`;
+function getYmdFromTradeTime(tradeTime) {
+  const normalized = String(tradeTime || "").replace(" ", "T");
+  const date = new Date(normalized);
+  if (!Number.isNaN(date.getTime())) {
+    return `${date.getFullYear()}${pad2(date.getMonth() + 1)}${pad2(
+      date.getDate()
+    )}`;
+  }
+  const m = String(tradeTime || "").match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[1]}${m[2]}${m[3]}`;
+  const now = new Date();
+  return `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}`;
+}
+
+function generateOrderNo() {
+  const firstDigits = ["2", "3", "4", "5"];
+  const first = firstDigits[Math.floor(Math.random() * firstDigits.length)];
+  return `${first}${randomDigits(18)}`;
+}
+
+function generateMerchantOrderNo(tradeTime) {
+  const ymd = getYmdFromTradeTime(tradeTime);
+  return `${ymd}220011${randomDigits(14)}`;
 }
 
 function applyTheme(theme) {
@@ -443,7 +459,8 @@ function sanitizeBill(raw) {
     tradeTime,
     orderNo: String(raw.orderNo || "").trim() || generateOrderNo(),
     merchantOrderNo:
-      String(raw.merchantOrderNo || "").trim() || generateMerchantOrderNo(),
+      String(raw.merchantOrderNo || "").trim() ||
+      generateMerchantOrderNo(tradeTime),
     itemImage: isSafeImageSrc(raw.itemImage) ? String(raw.itemImage).trim() : "",
     note: String(raw.note || "").trim(),
   };
@@ -468,7 +485,7 @@ function createSampleBills() {
       payeeFull: "ruby30的小店",
       tradeTime: t1,
       orderNo: "5127979033337100032",
-      merchantOrderNo: "2026122123001113831457333964",
+      merchantOrderNo: generateMerchantOrderNo(t1),
       itemImage: "./icons/product-google-play.svg",
       note: "7天无理由退货",
     },
@@ -484,7 +501,7 @@ function createSampleBills() {
       payeeFull: "达不溜ios礼品卡",
       tradeTime: t2,
       orderNo: "3316551315142002589",
-      merchantOrderNo: "2026122022001933847201",
+      merchantOrderNo: generateMerchantOrderNo(t2),
       itemImage: "./icons/product-apple-card.svg",
       note: "DLC拓展11;英语",
     },
@@ -499,8 +516,8 @@ function createSampleBills() {
       paymentMethod: "余额宝",
       payeeFull: "浙江天猫技术有限公司（天猫超市）",
       tradeTime: t3,
-      orderNo: "2026121622001489321456",
-      merchantOrderNo: "TB4192837465012",
+      orderNo: "2701817040230004377",
+      merchantOrderNo: generateMerchantOrderNo(t3),
       itemImage: "./icons/product-tmall-daily.svg",
       note: "88VIP 95折叠加消费券优惠",
     },
@@ -722,6 +739,7 @@ function ensureRuby30OrderAndProducts() {
   if (shopsChanged) saveShops();
 
   if (!bills.some((b) => b.merchant === "ruby30的小店")) {
+    const rubyTradeTime = toDatetimeLocalValue(new Date(Date.now() - 3600 * 1000));
     const rubyOrder = sanitizeBill({
       merchant: "ruby30的小店",
       title: "GOOGLE （代）",
@@ -732,9 +750,9 @@ function ensureRuby30OrderAndProducts() {
       status: "pending",
       paymentMethod: "支付宝",
       payeeFull: "ruby30的小店",
-      tradeTime: toDatetimeLocalValue(new Date(Date.now() - 3600 * 1000)),
+      tradeTime: rubyTradeTime,
       orderNo: "5127979033337100032",
-      merchantOrderNo: "2026122123001113831457333964",
+      merchantOrderNo: generateMerchantOrderNo(rubyTradeTime),
       itemImage: "./icons/product-google-play.svg",
       note: "7天无理由退货",
     });
@@ -765,7 +783,7 @@ function ensureRuby30TwoOrders() {
       payeeFull: "ruby30的小店",
       tradeTime: "2026-12-16T11:58:34",
       orderNo: "5127979033337161158",
-      merchantOrderNo: "2026121623001113831457331158",
+      merchantOrderNo: "2026121622001183145733115894",
       itemImage: "./icons/product-google-play.svg",
       note: "Google AI Pro (5 TB) · 199.99美元/年（SOP.3347-0643-7315-61882）",
     },
@@ -781,7 +799,7 @@ function ensureRuby30TwoOrders() {
       payeeFull: "ruby30的小店",
       tradeTime: "2026-12-18T16:07:23",
       orderNo: "5127979033337181607",
-      merchantOrderNo: "2026121823001113831457331607",
+      merchantOrderNo: "2026121822001183145733160792",
       itemImage: "./icons/product-google-play.svg",
       note: "Google AI Ultra (30 TB) · 199.99美元/月（SOP.3320-1428-7974-38380）",
     },
@@ -800,6 +818,29 @@ function ensureRuby30TwoOrders() {
 
   if (changed) saveBills();
   localStorage.setItem(STORAGE_RUBY30_TWO_ORDERS_KEY, "1");
+}
+
+function normalizeTaobaoOrderNumbers() {
+  if (localStorage.getItem(STORAGE_ORDER_NUMBERS_NORMALIZED_KEY)) {
+    return;
+  }
+  let changed = false;
+  bills.forEach((bill) => {
+    if (!/^\d{19}$/.test(bill.orderNo)) {
+      bill.orderNo = generateOrderNo();
+      changed = true;
+    }
+    const ymd = getYmdFromTradeTime(bill.tradeTime);
+    if (
+      !/^\d{28}$/.test(bill.merchantOrderNo) ||
+      !bill.merchantOrderNo.startsWith(ymd)
+    ) {
+      bill.merchantOrderNo = generateMerchantOrderNo(bill.tradeTime);
+      changed = true;
+    }
+  });
+  if (changed) saveBills();
+  localStorage.setItem(STORAGE_ORDER_NUMBERS_NORMALIZED_KEY, "1");
 }
 
 function ensurePresetShops(currentShops) {
@@ -1150,11 +1191,52 @@ function closeMoreMenu() {
   detailMoreBtn.setAttribute("aria-expanded", "false");
 }
 
-function addSecondsToTradeTime(isoOrLocal, addSec) {
-  const normalized = String(isoOrLocal || "").replace(" ", "T");
-  const date = new Date(normalized);
-  if (Number.isNaN(date.getTime())) return formatTradeTime(isoOrLocal);
-  return formatTradeTime(new Date(date.getTime() + addSec * 1000));
+function hashOrderSeed(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i += 1) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function computeOrderTimeline(bill) {
+  const normalized = String(bill.tradeTime || "").replace(" ", "T");
+  const createDate = new Date(normalized);
+  if (Number.isNaN(createDate.getTime())) {
+    const fallback = formatTradeTime(bill.tradeTime);
+    return {
+      createTime: fallback,
+      payTime: fallback,
+      shipTime: fallback,
+      finishTime: fallback,
+    };
+  }
+  const createMs = createDate.getTime();
+  const h = hashOrderSeed(`${bill.orderNo}|${bill.id}`);
+  const payOffsetSec = 18 + (h % 148);
+  const shipOffsetSec = 20 + ((h >>> 4) % 106);
+  const payMs = createMs + payOffsetSec * 1000;
+  const shipMs = payMs + shipOffsetSec * 1000;
+
+  const nowMs = Date.now();
+  const tenDaysMs = 10 * 86400 * 1000;
+  let finishMs;
+  if (nowMs - shipMs >= tenDaysMs) {
+    const autoSec = 5 + ((h >>> 8) % 41);
+    finishMs = Math.min(nowMs, shipMs + tenDaysMs + autoSec * 1000);
+  } else {
+    const quickMin = 10 + ((h >>> 8) % 36);
+    const candidate = shipMs + quickMin * 60 * 1000;
+    finishMs = shipMs <= nowMs ? Math.min(nowMs, candidate) : candidate;
+  }
+
+  return {
+    createTime: formatTradeTime(createDate),
+    payTime: formatTradeTime(new Date(payMs)),
+    shipTime: formatTradeTime(new Date(shipMs)),
+    finishTime: formatTradeTime(new Date(finishMs)),
+  };
 }
 
 function formatSnapshotDate(isoOrLocal) {
@@ -1252,10 +1334,11 @@ function openDetailDialog(billId) {
   detailNoteEl.textContent = bill.note || "无";
   detailOrderNoEl.textContent = bill.orderNo;
   detailMerchantNoEl.textContent = bill.merchantOrderNo;
-  detailCreateTimeEl.textContent = formatTradeTime(bill.tradeTime);
-  detailPayTimeEl.textContent = addSecondsToTradeTime(bill.tradeTime, 75);
-  detailShipTimeEl.textContent = addSecondsToTradeTime(bill.tradeTime, 136);
-  detailFinishTimeEl.textContent = addSecondsToTradeTime(bill.tradeTime, 749);
+  const timeline = computeOrderTimeline(bill);
+  detailCreateTimeEl.textContent = timeline.createTime;
+  detailPayTimeEl.textContent = timeline.payTime;
+  detailShipTimeEl.textContent = timeline.shipTime;
+  detailFinishTimeEl.textContent = timeline.finishTime;
 
   const isPending = bill.status === "pending";
   const isSuccess = bill.status === "success";
@@ -2304,6 +2387,7 @@ bills = loadBills();
 shops = loadShops();
 ensureRuby30OrderAndProducts();
 ensureRuby30TwoOrders();
+normalizeTaobaoOrderNumbers();
 backfillImagesForLoadedData();
 populateBillProductSelect();
 initEvents();

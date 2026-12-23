@@ -18,7 +18,7 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
-    <link rel="stylesheet" href="./styles.css?v=16" />
+    <link rel="stylesheet" href="./styles.css?v=17" />
   </head>
   <body>
     <header class="tb-main-topbar">
@@ -596,22 +596,22 @@
 
           <div class="field-row">
             <label class="field">
-              <span>订单号 (留空自动生成)</span>
+              <span>订单编号 (留空自动生成)</span>
               <input
                 id="bill-order-no-input"
                 type="text"
                 maxlength="40"
-                placeholder="22位淘宝/支付单号"
+                placeholder="19位淘宝订单编号"
               />
             </label>
 
             <label class="field">
-              <span>商户订单号 (留空自动生成)</span>
+              <span>支付宝交易号 (留空自动生成)</span>
               <input
                 id="bill-merchant-no-input"
                 type="text"
                 maxlength="40"
-                placeholder="TB..."
+                placeholder="28位支付宝交易号"
               />
             </label>
           </div>
@@ -863,6 +863,6 @@
 
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-    <script src="./app.js?v=16" defer></script>
+    <script src="./app.js?v=17" defer></script>
   </body>
 </html>

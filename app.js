@@ -75,6 +75,7 @@ const detailInlineActualEl = document.getElementById("detail-inline-actual");
 const detailUnitPriceEl = document.getElementById("detail-unit-price");
 const detailAftersaleRowEl = document.getElementById("detail-aftersale-row");
 const detailAftersaleBtn = document.getElementById("detail-aftersale-btn");
+const detailRecommendBarEl = document.getElementById("detail-recommend-bar");
 const detailPriceBreakdownEl = document.getElementById("detail-price-breakdown");
 const detailOriginalPriceEl = document.getElementById("detail-original-price");
 const detailDiscountRowEl = document.getElementById("detail-discount-row");
@@ -239,6 +240,15 @@ function formatMoney(amount) {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
+}
+
+function formatTaobaoNumber(amount) {
+  const num = Math.round((Number(amount) || 0) * 100) / 100;
+  return String(num);
+}
+
+function formatTaobaoMoney(amount) {
+  return `¥${formatTaobaoNumber(amount)}`;
 }
 
 function formatPlainMoney(amount) {
@@ -1156,12 +1166,15 @@ function formatSnapshotDate(isoOrLocal) {
 
 function syncInfoCollapseUI(itemCount) {
   detailInfoExtraEl.classList.toggle("hidden", !detailInfoExpanded);
-  detailInfoCountEl.textContent = `共${itemCount}项 ${detailInfoExpanded ? "∧" : "∨"}`;
+  detailInfoCountEl.textContent = `共${itemCount}项`;
+  detailInfoToggleBtn.classList.toggle("is-open", detailInfoExpanded);
+  detailInfoToggleBtn.setAttribute("aria-expanded", String(detailInfoExpanded));
 }
 
 function syncPriceCollapseUI() {
   detailPriceBreakdownEl.classList.toggle("hidden", !detailPriceExpanded);
-  detailPriceDetailBtn.textContent = `明细 ${detailPriceExpanded ? "∧" : "∨"}`;
+  detailPriceDetailBtn.classList.toggle("is-open", detailPriceExpanded);
+  detailPriceDetailBtn.setAttribute("aria-expanded", String(detailPriceExpanded));
 }
 
 function openDetailDialog(billId) {
@@ -1213,21 +1226,26 @@ function openDetailDialog(billId) {
   detailItemSubEl.classList.toggle("hidden", !detailItemSubEl.textContent);
   detailReturnTagEl.textContent =
     bill.status === "refunded"
-      ? "已退货退款 ›"
+      ? "已退货退款"
       : bill.note && bill.note.includes("7天无理由退货")
-      ? "7天无理由退货 ›"
-      : "不支持7天无理由 ›";
-  detailInlineActualEl.textContent = formatMoney(bill.amount);
-  detailUnitPriceEl.textContent = formatMoney(bill.originalPrice);
+      ? "7天无理由退货"
+      : "不支持7天无理由";
+  detailInlineActualEl.textContent = formatTaobaoNumber(bill.amount);
+  detailUnitPriceEl.textContent = formatTaobaoMoney(bill.originalPrice);
 
-  detailOriginalPriceEl.textContent = formatMoney(bill.originalPrice);
+  detailOriginalPriceEl.textContent = formatTaobaoMoney(bill.originalPrice);
   detailDiscountRowEl.classList.toggle("hidden", !(bill.discount > 0));
-  detailDiscountEl.textContent = `-${formatMoney(bill.discount)}`;
+  detailDiscountEl.textContent = `-${formatTaobaoMoney(bill.discount)}`;
   detailShippingRowEl.classList.toggle("hidden", !(bill.shipping > 0));
-  detailShippingEl.textContent = formatMoney(bill.shipping);
+  detailShippingEl.textContent = formatTaobaoMoney(bill.shipping);
 
   detailPayLabelEl.textContent = bill.status === "pending" ? "需付款" : "实付款";
-  detailActualPayEl.textContent = formatMoney(bill.amount);
+  detailActualPayEl.innerHTML = "";
+  const yenEl = document.createElement("span");
+  yenEl.className = "tb-yen-md";
+  yenEl.textContent = "¥";
+  detailActualPayEl.appendChild(yenEl);
+  detailActualPayEl.appendChild(document.createTextNode(formatTaobaoNumber(bill.amount)));
 
   detailPaymentMethodEl.textContent =
     bill.paymentMethod === "支付宝" ? "支付宝支付" : bill.paymentMethod;
@@ -1247,7 +1265,7 @@ function openDetailDialog(billId) {
 
   const itemCount = isPending ? 5 : isSuccess ? 8 : 7;
   syncInfoCollapseUI(itemCount);
-  detailSnapshotTextEl.textContent = `凭据：${formatSnapshotDate(bill.tradeTime)} ›`;
+  detailSnapshotTextEl.textContent = `凭据：${formatSnapshotDate(bill.tradeTime)}`;
 
   if (bill.status === "pending") {
     detailSecondaryBtn.textContent = "编辑订单";
@@ -1790,6 +1808,9 @@ function initEvents() {
   detailPriceDetailBtn.addEventListener("click", () => {
     detailPriceExpanded = !detailPriceExpanded;
     syncPriceCollapseUI();
+  });
+  detailRecommendBarEl.addEventListener("click", () => {
+    showToast("暂无更多同款推荐");
   });
   detailInfoToggleBtn.addEventListener("click", () => {
     detailInfoExpanded = !detailInfoExpanded;

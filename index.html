@@ -18,7 +18,7 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
-    <link rel="stylesheet" href="./styles.css?v=15" />
+    <link rel="stylesheet" href="./styles.css?v=16" />
   </head>
   <body>
     <header class="tb-main-topbar">
@@ -230,7 +230,12 @@
                   </div>
                 </div>
               </div>
-              <span id="detail-visit-shop" class="tb-visit-shop">进店逛逛 ›</span>
+              <span id="detail-visit-shop" class="tb-visit-shop">
+                进店逛逛
+                <svg class="tb-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </span>
             </div>
 
             <div class="tb-item-row">
@@ -239,13 +244,23 @@
                 <img id="detail-thumb-img" class="hidden" alt="商品图片" />
               </div>
               <div class="tb-item-info">
-                <p id="detail-item-title" class="tb-item-title">商品说明</p>
+                <div class="tb-item-title-row">
+                  <p id="detail-item-title" class="tb-item-title">商品说明</p>
+                  <svg class="tb-chevron tb-title-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </div>
                 <p id="detail-item-sub" class="tb-item-sku"></p>
                 <div class="tb-item-tags">
-                  <span id="detail-return-tag" class="tb-peach-tag">不支持7天无理由 ›</span>
+                  <span class="tb-tag-with-arrow">
+                    <span id="detail-return-tag" class="tb-peach-tag">不支持7天无理由</span>
+                    <svg class="tb-chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                  </span>
                 </div>
                 <p class="tb-inline-actual">
-                  实付价 <strong id="detail-inline-actual">¥0</strong>
+                  实付价 <span class="tb-yen-sm">¥</span><strong id="detail-inline-actual">0</strong>
                 </p>
               </div>
               <div class="tb-item-price-col">
@@ -253,6 +268,22 @@
                 <span class="tb-item-qty">x1</span>
               </div>
             </div>
+
+            <button id="detail-recommend-bar" class="tb-recommend-bar" type="button">
+              <span class="tb-recommend-left">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
+                <span>为你推荐更多同款</span>
+              </span>
+              <span class="tb-recommend-right">
+                去看看
+                <svg class="tb-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </span>
+            </button>
 
             <div id="detail-aftersale-row" class="tb-aftersale-row">
               <button id="detail-aftersale-btn" class="tb-aftersale-btn" type="button">
@@ -263,9 +294,12 @@
             <div class="tb-kv-row tb-total-row tb-total-row-spaced">
               <span id="detail-pay-label" class="tb-k-strong">实付款</span>
               <span class="tb-total-right">
-                <strong id="detail-actual-pay" class="tb-total-amount">¥0</strong>
-                <button id="detail-price-detail-btn" class="tb-detail-toggle" type="button">
-                  明细 ∨
+                <strong id="detail-actual-pay" class="tb-total-amount"><span class="tb-yen-md">¥</span>0</strong>
+                <button id="detail-price-detail-btn" class="tb-detail-toggle" type="button" aria-expanded="false">
+                  <span>明细</span>
+                  <svg class="tb-chevron tb-toggle-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
                 </button>
               </span>
             </div>
@@ -288,9 +322,12 @@
 
           <section class="tb-block-card tb-info-card">
             <div class="tb-kv-row tb-info-head">
-              <button id="detail-info-toggle" class="tb-info-toggle-btn" type="button">
+              <button id="detail-info-toggle" class="tb-info-toggle-btn is-open" type="button" aria-expanded="true">
                 <span class="tb-k-strong">订单信息</span>
-                <span id="detail-info-count" class="tb-sub-hint">共8项 ∧</span>
+                <span id="detail-info-count" class="tb-sub-hint">共8项</span>
+                <svg class="tb-chevron tb-toggle-chevron tb-info-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
               </button>
               <span class="tb-order-no-right">
                 <span id="detail-order-no" class="tb-order-no-text">-</span>
@@ -344,7 +381,12 @@
 
             <div class="tb-kv-row tb-guarantee-line">
               <span class="tb-k-dark">订单保障</span>
-              <span id="detail-snapshot-text" class="tb-guarantee-snapshot">凭据：下单交易快照 ›</span>
+              <span class="tb-guarantee-right">
+                <span id="detail-snapshot-text" class="tb-guarantee-snapshot">凭据：下单交易快照</span>
+                <svg class="tb-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </span>
             </div>
           </section>
         </div>
@@ -821,6 +863,6 @@
 
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-    <script src="./app.js?v=15" defer></script>
+    <script src="./app.js?v=16" defer></script>
   </body>
 </html>

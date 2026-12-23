@@ -1,9 +1,9 @@
-const CACHE_NAME = "payment-bills-pwa-v14";
+const CACHE_NAME = "payment-bills-pwa-v15";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./styles.css?v=14",
-  "./app.js?v=14",
+  "./styles.css?v=15",
+  "./app.js?v=15",
   "./manifest.webmanifest",
   "./icons/apple-touch-icon.png",
   "./icons/icon-192.png",

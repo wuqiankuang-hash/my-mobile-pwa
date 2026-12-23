@@ -18,7 +18,7 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
-    <link rel="stylesheet" href="./styles.css?v=14" />
+    <link rel="stylesheet" href="./styles.css?v=15" />
   </head>
   <body>
     <header class="tb-main-topbar">
@@ -210,20 +210,27 @@
         </header>
 
         <div class="detail-scroll">
-          <div id="detail-invoice-row" class="tb-block-card tb-invoice-row hidden" role="button" tabindex="0">
-            <span>查看发票</span>
-            <span class="tb-arrow">›</span>
-          </div>
-
           <section class="tb-block-card tb-goods-card">
-            <div class="tb-shop-row">
-              <div class="tb-shop-left">
-                <img id="detail-shop-avatar" class="tb-shop-avatar hidden" alt="店铺头像" />
-                <span id="detail-shop-tag" class="tb-brand-tag">淘宝</span>
-                <span id="detail-merchant" class="tb-shop-name">商户名称</span>
-                <span class="tb-arrow" aria-hidden="true">›</span>
+            <div class="tb-shop-row tb-shop-row-tall">
+              <div class="tb-shop-left-tall">
+                <div id="detail-shop-avatar-wrap" class="tb-shop-logo-box">
+                  <img id="detail-shop-avatar" class="hidden" alt="店铺头像" />
+                  <svg id="detail-shop-avatar-fallback" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <rect x="3" y="4" width="8" height="7" rx="1.5" fill="#ff5000" />
+                    <rect x="13" y="4" width="8" height="7" rx="1.5" fill="#00b578" />
+                    <rect x="3" y="13" width="8" height="7" rx="1.5" fill="#1677ff" />
+                    <rect x="13" y="13" width="8" height="7" rx="1.5" fill="#f59e0b" />
+                  </svg>
+                </div>
+                <div class="tb-shop-meta-col">
+                  <span id="detail-merchant" class="tb-shop-name">商户名称</span>
+                  <div class="tb-shop-rating-row">
+                    <span class="tb-shop-stars" aria-label="五星好评">★★★★★</span>
+                    <span class="tb-shop-fans">532粉丝</span>
+                  </div>
+                </div>
               </div>
-              <span id="detail-visit-shop" class="tb-visit-shop hidden">进店逛逛 ›</span>
+              <span id="detail-visit-shop" class="tb-visit-shop">进店逛逛 ›</span>
             </div>
 
             <div class="tb-item-row">
@@ -235,68 +242,55 @@
                 <p id="detail-item-title" class="tb-item-title">商品说明</p>
                 <p id="detail-item-sub" class="tb-item-sku"></p>
                 <div class="tb-item-tags">
-                  <span id="detail-return-tag" class="tb-green-tag">7天无理由退货 ›</span>
+                  <span id="detail-return-tag" class="tb-peach-tag">不支持7天无理由 ›</span>
                 </div>
                 <p class="tb-inline-actual">
-                  实付价 <strong id="detail-inline-actual">¥0.00</strong>
+                  实付价 <strong id="detail-inline-actual">¥0</strong>
                 </p>
               </div>
               <div class="tb-item-price-col">
-                <span id="detail-unit-price" class="tb-item-price">¥0.00</span>
+                <span id="detail-unit-price" class="tb-item-price">¥0</span>
                 <span class="tb-item-qty">x1</span>
               </div>
             </div>
 
-            <div id="detail-aftersale-row" class="tb-aftersale-row hidden">
+            <div id="detail-aftersale-row" class="tb-aftersale-row">
               <button id="detail-aftersale-btn" class="tb-aftersale-btn" type="button">
                 申请售后
               </button>
             </div>
 
-            <div class="tb-price-breakdown">
+            <div class="tb-kv-row tb-total-row tb-total-row-spaced">
+              <span id="detail-pay-label" class="tb-k-strong">实付款</span>
+              <span class="tb-total-right">
+                <strong id="detail-actual-pay" class="tb-total-amount">¥0</strong>
+                <button id="detail-price-detail-btn" class="tb-detail-toggle" type="button">
+                  明细 ∨
+                </button>
+              </span>
+            </div>
+
+            <div id="detail-price-breakdown" class="tb-price-breakdown tb-price-breakdown-collapsible hidden">
               <div class="tb-kv-row">
-                <span class="tb-k-strong">商品总价 <span class="tb-sub-hint">共1件</span></span>
-                <span id="detail-original-price" class="tb-v-strong">¥0.00</span>
+                <span class="tb-k">商品总价（共1件）</span>
+                <span id="detail-original-price" class="tb-v">¥0</span>
               </div>
-
               <div id="detail-discount-row" class="tb-kv-row hidden">
-                <span class="tb-k-strong tb-discount-label">
-                  <span class="tb-promo-icon">券</span> 店铺优惠
-                </span>
-                <span id="detail-discount" class="tb-v-orange">-¥0 ›</span>
+                <span class="tb-k">店铺优惠</span>
+                <span id="detail-discount" class="tb-v-orange">-¥0</span>
               </div>
-
               <div id="detail-shipping-row" class="tb-kv-row hidden">
-                <span class="tb-k-strong">运费</span>
-                <span id="detail-shipping" class="tb-v-strong">¥0.00</span>
-              </div>
-
-              <div class="tb-kv-row tb-total-row">
-                <span id="detail-pay-label" class="tb-k-strong">需付款</span>
-                <span class="tb-total-right">
-                  <span id="detail-saved-tag" class="tb-saved-tag hidden">共减¥0</span>
-                  <strong id="detail-actual-pay" class="tb-total-amount">¥0.00</strong>
-                  <button id="detail-price-detail-btn" class="tb-detail-toggle" type="button">
-                    明细 ∧
-                  </button>
-                </span>
+                <span class="tb-k">运费</span>
+                <span id="detail-shipping" class="tb-v">¥0</span>
               </div>
             </div>
-          </section>
-
-          <section class="tb-block-card tb-pay-method-card">
-            <div class="tb-pay-left">
-              <span id="detail-pay-badge" class="tb-pay-badge">支</span>
-              <span id="detail-payment-method" class="tb-pay-name">支付宝</span>
-            </div>
-            <span class="tb-pay-check" aria-hidden="true">✓</span>
           </section>
 
           <section class="tb-block-card tb-info-card">
             <div class="tb-kv-row tb-info-head">
               <button id="detail-info-toggle" class="tb-info-toggle-btn" type="button">
                 <span class="tb-k-strong">订单信息</span>
-                <span id="detail-info-count" class="tb-sub-hint">共3项 ∧</span>
+                <span id="detail-info-count" class="tb-sub-hint">共8项 ∧</span>
               </button>
               <span class="tb-order-no-right">
                 <span id="detail-order-no" class="tb-order-no-text">-</span>
@@ -307,69 +301,75 @@
 
             <div id="detail-info-extra" class="tb-info-extra">
               <div class="tb-kv-row">
-                <span class="tb-k">支付宝交易号</span>
+                <span class="tb-k-dark">支付方式</span>
+                <span id="detail-payment-method" class="tb-v-muted">支付宝支付</span>
+              </div>
+              <div class="tb-kv-row">
+                <span class="tb-k-dark tb-k-icon-row">
+                  收货信息
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </span>
+                <span class="tb-v-muted">不需要收货人，不需要收货地址</span>
+              </div>
+              <div class="tb-kv-row">
+                <span class="tb-k-dark">订单备注</span>
+                <span id="detail-note" class="tb-v-muted">-</span>
+              </div>
+              <div class="tb-kv-row">
+                <span class="tb-k-dark">支付宝交易号</span>
                 <button id="copy-merchant-no-btn" class="tb-v-btn" type="button" title="点击复制">
                   <span id="detail-merchant-no">-</span>
                 </button>
               </div>
               <div class="tb-kv-row">
-                <span class="tb-k">创建时间</span>
-                <span id="detail-time" class="tb-v">-</span>
+                <span class="tb-k-dark">创建时间</span>
+                <span id="detail-create-time" class="tb-v-muted">-</span>
               </div>
-              <div id="detail-note-row" class="tb-kv-row hidden">
-                <span class="tb-k">订单备注</span>
-                <span id="detail-note" class="tb-v">-</span>
+              <div id="detail-pay-time-row" class="tb-kv-row">
+                <span class="tb-k-dark">付款时间</span>
+                <span id="detail-pay-time" class="tb-v-muted">-</span>
+              </div>
+              <div id="detail-ship-time-row" class="tb-kv-row">
+                <span class="tb-k-dark">发货时间</span>
+                <span id="detail-ship-time" class="tb-v-muted">-</span>
+              </div>
+              <div id="detail-finish-time-row" class="tb-kv-row">
+                <span class="tb-k-dark">成交时间</span>
+                <span id="detail-finish-time" class="tb-v-muted">-</span>
               </div>
             </div>
 
-            <div class="tb-guarantee-section">
-              <div class="tb-kv-row">
-                <span class="tb-k-strong">订单保障</span>
-                <span class="tb-guarantee-snapshot">凭据：下单交易快照 ›</span>
-              </div>
-              <div class="tb-guarantee-box">
-                <div>
-                  <p class="tb-guarantee-title">7天无理由退货</p>
-                  <p class="tb-guarantee-desc">物流签收后7天内可享</p>
-                </div>
-                <span class="tb-arrow" aria-hidden="true">›</span>
-              </div>
+            <div class="tb-kv-row tb-guarantee-line">
+              <span class="tb-k-dark">订单保障</span>
+              <span id="detail-snapshot-text" class="tb-guarantee-snapshot">凭据：下单交易快照 ›</span>
             </div>
           </section>
         </div>
 
         <footer class="detail-footer">
-          <div class="tb-footer-icons">
-            <button id="detail-service-btn" class="tb-icon-action" type="button">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M4 13v-1a8 8 0 0 1 16 0v1" />
-                <path d="M4 14a2 2 0 0 1 2-2h1v6H6a2 2 0 0 1-2-2v-2z" />
-                <path d="M20 14a2 2 0 0 0-2-2h-1v6h1a2 2 0 0 0 2-2v-2z" />
-                <path d="M18 18v1a3 3 0 0 1-3 3h-2" />
-              </svg>
-              <span>客服</span>
-            </button>
-            <button id="detail-edit-btn" class="tb-icon-action" type="button">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 20h9" />
-                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-              </svg>
-              <span>编辑</span>
-            </button>
-          </div>
+          <button id="detail-service-btn" class="tb-icon-action tb-icon-orange" type="button">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 13v-1a8 8 0 0 1 16 0v1" />
+              <circle cx="12" cy="12" r="7" />
+              <path d="M9.5 14.5c.8.8 1.6 1.1 2.5 1.1s1.7-.3 2.5-1.1" />
+              <circle cx="9.5" cy="10.5" r="0.8" fill="currentColor" />
+              <circle cx="14.5" cy="10.5" r="0.8" fill="currentColor" />
+            </svg>
+            <span>客服</span>
+          </button>
 
-          <div class="tb-footer-right">
-            <div id="detail-pending-total" class="tb-pending-total hidden">
-              共1件 合计:<strong id="detail-footer-total">¥0.00</strong>
-            </div>
-            <button id="detail-delete-btn" class="tb-footer-ghost danger-text hidden" type="button">
-              删除
+          <div class="tb-footer-right tb-footer-rect-group">
+            <button id="detail-delete-btn" class="tb-footer-rect-ghost" type="button">
+              删除订单
             </button>
-            <button id="detail-copy-summary-btn" class="tb-footer-ghost" type="button">
-              复制订单
+            <button id="detail-secondary-btn" class="tb-footer-rect-ghost" type="button">
+              标记退款
             </button>
-            <button id="detail-status-action-btn" class="tb-footer-orange" type="button">
-              继续付款
+            <button id="detail-status-action-btn" class="tb-footer-rect-orange" type="button">
+              再买一单
             </button>
           </div>
         </footer>
@@ -821,6 +821,6 @@
 
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-    <script src="./app.js?v=14" defer></script>
+    <script src="./app.js?v=15" defer></script>
   </body>
 </html>
